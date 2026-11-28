@@ -42,6 +42,9 @@ patches:
         path: /spec/sources/0/helm/valueFiles/-
         value: $values/manifest/envs/prod/values/kube-prometheus-stack-storage.yaml
       - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/manifest/envs/prod/values/kube-prometheus-stack-dev-dashboards.yaml
+      - op: add
         path: /spec/ignoreDifferences
         value:
           - group: ""
