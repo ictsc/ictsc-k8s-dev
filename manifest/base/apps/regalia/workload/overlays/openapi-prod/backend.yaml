@@ -50,6 +50,15 @@ spec:
           value: redis://valkey-proxy:6379/2
         - name: ICTSC_DEV_FAKE_MODE
           value: 'true'
+        - name: ICTSC_SECONDARY_QUALIFIER_MODE
+          value: 'true'
+        - name: ICTSC_RSTATE_BASE_URL
+          value: https://rstate.ictsc.net
+        - name: ICTSC_RSTATE_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: regalia-rstate
+              key: admin-password
         - name: ICTSC_SECURE_COOKIES
           value: 'true'
         - name: ICTSC_ALLOWED_ORIGINS
