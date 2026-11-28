@@ -52,6 +52,13 @@ spec:
           value: 'true'
         - name: ICTSC_SECONDARY_QUALIFIER_MODE
           value: 'true'
+        - name: ICTSC_RSTATE_BASE_URL
+          value: https://rstate.ictsc.net
+        - name: ICTSC_RSTATE_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: regalia-rstate
+              key: admin-password
         - name: ICTSC_GITHUB_REPOSITORY
           value: ictsc/ictsc2026-pr2-master
         - name: ICTSC_GITHUB_REPOSITORY_ID
