@@ -1,6 +1,7 @@
 resources:
   - ../../base
   - ./resources/ictsc-audience.yaml
+  - ../../base/apps/ictsc-audience/dashboard
   - ../../base/infra/plugin-barman-cloud
   - ./resources/postgres-backup-alerts.yaml
   - ./edge-application.yaml
@@ -43,7 +44,7 @@ patches:
         value: $values/manifest/envs/prod/values/kube-prometheus-stack-storage.yaml
       - op: add
         path: /spec/sources/0/helm/valueFiles/-
-        value: $values/manifest/envs/prod/values/kube-prometheus-stack-dev-dashboards.yaml
+        value: $values/manifest/envs/prod/values/kube-prometheus-stack-audience.yaml
       - op: add
         path: /spec/ignoreDifferences
         value:

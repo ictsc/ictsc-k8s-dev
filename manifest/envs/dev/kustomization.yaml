@@ -1,6 +1,7 @@
 resources:
   - ../../base
   - ./resources/ictsc-audience.yaml
+  - ../../base/apps/ictsc-audience/dashboard
   - ../../base/infra/plugin-barman-cloud
   - ../../base/infra/external-secrets
   - ./resources/infra-secrets.yaml
@@ -26,14 +27,6 @@ resources:
   - ./resources/regalia-dev-grafana-dashboard.yaml
   - ./resources/regalia-traces-dev-grafana-dashboard.yaml
   - ./resources/opentelemetry-alerts.yaml
-
-configMapGenerator:
-  - name: audience-command-logs
-    namespace: monitoring
-    options:
-      disableNameSuffixHash: true
-    files:
-      - ./resources/audience-command-logs.json
 
 patches:
   - patch: |-
