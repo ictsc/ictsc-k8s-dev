@@ -3,6 +3,8 @@ locals {
   buckets = {
     prod_postgres = "ictsc-void-k8s-prod-postgres-backups"
     omni          = "ictsc-omni-backups"
+    dev_longhorn  = "ictsc-void-k8s-dev-longhorn-backups"
+    prod_longhorn = "ictsc-void-k8s-prod-longhorn-backups"
   }
 }
 data "sakura_object_storage_site" "backups" { id = "isk01" }
