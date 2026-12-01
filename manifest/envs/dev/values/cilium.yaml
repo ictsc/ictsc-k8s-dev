@@ -2,7 +2,3 @@
 cluster:
   name: ictsc-dev
   id: 1
-
-# Keep the agent and the standalone Envoy bootstrap on the same xDS mode.
-envoy:
-  xdsMode: ads

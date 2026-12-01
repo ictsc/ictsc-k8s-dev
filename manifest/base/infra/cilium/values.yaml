@@ -76,3 +76,7 @@ hubble:
 
 prometheus:
   enabled: true
+
+# Keep the agent and the standalone Envoy bootstrap on the same xDS mode.
+envoy:
+  xdsMode: ads
