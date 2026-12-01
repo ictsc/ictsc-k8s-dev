@@ -96,12 +96,53 @@ def sync():
     vault.put('prod-discord-webhook', base64.b64decode(discord['data']['webhook-url']).decode())
 
 
+def sync_longhorn(environment, context):
+    kube = ['kubectl', '--context', context, '--request-timeout=30s']
+    nodes = run_json(kube + ['get', 'nodes', '-o', 'json'])['items']
+    if not nodes or any(not node['metadata']['name'].startswith(f'ictsc-{environment}-') for node in nodes):
+        raise RuntimeError(f'Unexpected cluster for Longhorn {environment} credentials')
+    vault = Vault()
+    credentials = run_json(['bash', str(ROOT / 'scripts/backup-infra.sh'), 'output', '-json', 'credentials'])
+    key = credentials[f'{environment}_longhorn']
+    name = f'{environment}-longhorn-s3'
+    vault.put(name, encode({
+        'AWS_ACCESS_KEY_ID': key['ACCESS_KEY_ID'],
+        'AWS_SECRET_ACCESS_KEY': key['ACCESS_SECRET_KEY'],
+        'AWS_ENDPOINTS': 'https://' + vault.storage['longhorn']['endpoint'],
+        'VIRTUAL_HOSTED_STYLE': 'true',
+    }))
+    secret = {
+        'apiVersion': 'v1',
+        'kind': 'Secret',
+        'metadata': {'name': 'longhorn-backup-s3', 'namespace': 'longhorn-system'},
+        'type': 'Opaque',
+        'data': {key: base64.b64encode(value.encode()).decode()
+                 for key, value in json.loads(vault.get(name)).items()},
+    }
+    result = subprocess.run(
+        kube + ['apply', '--server-side', '--field-manager=longhorn-backup-credentials', '-f', '-'],
+        input=encode(secret), capture_output=True, text=True,
+    )
+    if result.returncode:
+        raise RuntimeError('Longhorn credential apply failed; output suppressed')
+    live = run_json(kube + ['-n', 'longhorn-system', 'get', 'secret', 'longhorn-backup-s3', '-o', 'json'])
+    if live['data'] != secret['data']:
+        raise RuntimeError('Longhorn Kubernetes Secret read-back mismatch')
+    print(f'Verified Longhorn Kubernetes Secret for {environment}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--export-prod', metavar='NEW_FILE', help='Recover the prod GitOps bundle into a new owner-only file')
+    parser.add_argument('--sync-longhorn', choices=['dev', 'prod'], help='Sync one Longhorn backup credential')
+    parser.add_argument('--context', help='Kubernetes context for --sync-longhorn')
     args = parser.parse_args()
+    if args.sync_longhorn and (not args.context or args.export_prod):
+        parser.error('--sync-longhorn requires --context and cannot be combined with --export-prod')
     try:
-        if args.export_prod:
+        if args.sync_longhorn:
+            sync_longhorn(args.sync_longhorn, args.context)
+        elif args.export_prod:
             value = Vault().get('prod-gitops-v1')
             fd = os.open(args.export_prod, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
             with os.fdopen(fd, 'w') as stream:

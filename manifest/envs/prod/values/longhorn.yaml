@@ -28,6 +28,10 @@ defaultSettings:
   replicaAutoBalance: best-effort
   allowCollectingLonghornUsageMetrics: false
 
+defaultBackupStore:
+  backupTarget: s3://ictsc-void-k8s-prod-longhorn-backups@jp-east-1/
+  backupTargetCredentialSecret: longhorn-backup-s3
+
 metrics:
   serviceMonitor:
     enabled: true

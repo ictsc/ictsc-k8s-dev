@@ -1,21 +1,25 @@
 # Owned by ICTSC common resources, independent of either Kubernetes workspace.
 locals {
+  longhorn_buckets = toset(["dev_longhorn", "prod_longhorn"])
   buckets = {
     prod_postgres = "ictsc-void-k8s-prod-postgres-backups"
     omni          = "ictsc-omni-backups"
+    dev_longhorn  = "ictsc-void-k8s-dev-longhorn-backups"
+    prod_longhorn = "ictsc-void-k8s-prod-longhorn-backups"
   }
 }
 data "sakura_object_storage_site" "backups" { id = "isk01" }
+data "sakura_object_storage_site" "longhorn" { id = "tky01" }
 resource "sakura_object_storage_bucket" "backup" {
   for_each = local.buckets
   name     = each.value
-  site_id  = data.sakura_object_storage_site.backups.id
+  site_id  = contains(local.longhorn_buckets, each.key) ? data.sakura_object_storage_site.longhorn.id : data.sakura_object_storage_site.backups.id
   lifecycle { prevent_destroy = true }
 }
 resource "sakura_object_storage_permission" "backup" {
   for_each = local.buckets
   name     = each.value
-  site_id  = data.sakura_object_storage_site.backups.id
+  site_id  = sakura_object_storage_bucket.backup[each.key].site_id
   bucket_controls = [{
     bucket    = sakura_object_storage_bucket.backup[each.key].name
     can_read  = true
@@ -41,6 +45,10 @@ output "storage" {
     region   = data.sakura_object_storage_site.backups.region
     buckets  = local.buckets
     vault_id = sakura_secret_manager.recovery.id
+    longhorn = {
+      endpoint = data.sakura_object_storage_site.longhorn.s3_endpoint
+      region   = data.sakura_object_storage_site.longhorn.region
+    }
   }
 }
 output "credentials" {
