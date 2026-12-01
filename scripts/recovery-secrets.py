@@ -108,7 +108,7 @@ def sync_longhorn(environment, context):
     vault.put(name, encode({
         'AWS_ACCESS_KEY_ID': key['ACCESS_KEY_ID'],
         'AWS_SECRET_ACCESS_KEY': key['ACCESS_SECRET_KEY'],
-        'AWS_ENDPOINTS': 'https://' + vault.storage['endpoint'],
+        'AWS_ENDPOINTS': 'https://' + vault.storage['longhorn']['endpoint'],
         'VIRTUAL_HOSTED_STYLE': 'true',
     }))
     secret = {
