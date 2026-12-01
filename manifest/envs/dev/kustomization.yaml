@@ -70,9 +70,6 @@ patches:
             value: dev
   - target: {kind: Application, name: cilium}
     patch: |-
-      - op: replace
-        path: /spec/sources/0/targetRevision
-        value: 1.20.5
       - op: add
         path: /spec/sources/0/helm/valueFiles/-
         value: $values/manifest/envs/dev/values/cilium.yaml
