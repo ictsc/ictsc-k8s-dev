@@ -3,11 +3,14 @@ prometheus:
   prometheusSpec:
     storageSpec:
       volumeClaimTemplate:
+        metadata:
+          # Leave the faulted PVC available for recovery.
+          name: prometheus-db-recovered
         spec:
-          storageClassName: longhorn
+          storageClassName: longhorn-single-replica
           resources:
             requests:
-              storage: 20Gi
+              storage: 10Gi
 
 alertmanager:
   alertmanagerSpec:
