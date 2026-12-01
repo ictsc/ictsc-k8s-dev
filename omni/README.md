@@ -5,7 +5,7 @@
 
 ## 構成
 
-- Omni `v1.10.6` + embedded etcd
+- Omni `v1.14.1` + embedded etcd
 - Dex `v2.41.1`（初回はstatic password。GitHub連携は稼働確認後に追加）
 - 2 vCPU / 8 GiB / 250 GiB SSD
 - `omni.ictsc.net` / `auth.omni.ictsc.net`
@@ -71,7 +71,7 @@ GitHub Appにはcallback URLとして
 直前バックアップを実行する。バックアップ失敗時は更新を進めない。
 
 ```bash
-sudo docker pull ghcr.io/siderolabs/omni:v1.10.6
+sudo docker pull ghcr.io/siderolabs/omni:v1.14.1
 sudo systemctl start omni-backup.service
 sudo systemctl show omni-backup.service -p Result
 sudo cat /var/lib/omni-backup/last-success
@@ -79,7 +79,7 @@ sudo cat /var/lib/omni-backup/last-success
 
 `Result=success` と今回の成功時刻を確認後、`/opt/omni/omni.env` を
 権限を保持して退避し、`sudoedit /opt/omni/omni.env` で
-`OMNI_VERSION=v1.10.6` に変更する。他の認証値は表示・変更しない。
+`OMNI_VERSION=v1.14.1` に変更する。他の認証値は表示・変更しない。
 
 ```bash
 sudo cp -p /opt/omni/omni.env /opt/omni/omni.env.before-upgrade-$(date -u +%Y%m%dT%H%M%SZ)
