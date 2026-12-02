@@ -95,7 +95,7 @@ spec:
         - name: NGINX_RESOLVER
           value: 127.0.0.1
         - name: ICTSC_DEMO_MODE
-          value: "true"
+          value: "false"
       volumes:
       - name: runtime-config
         emptyDir: {}
