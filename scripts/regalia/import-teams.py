@@ -4,10 +4,9 @@ import getpass
 import json
 from pathlib import Path
 import urllib.request
-import yaml
 
 root = Path(__file__).resolve().parents[2]
-teams = yaml.safe_load((root / 'config/regalia/dev-discord-teams.yaml').read_text())['teams']
+teams = json.loads((root / 'config/regalia/secondary-discord-teams.json').read_text())['teams']
 origin = 'https://contest.k8s-dev.ictsc.net'
 token = getpass.getpass('admin-session cookie value (not saved): ')
 def request(method, path, data=None):

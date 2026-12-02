@@ -1,0 +1,382 @@
+{
+  "guild": {
+    "name": "ICTSC 2026 二次予選サーバー",
+    "id": "1577539382787706970"
+  },
+  "admin_role": {
+    "name": "ICTSC2026 Staff",
+    "id": "1577545776387592355"
+  },
+  "teams": [
+    {
+      "name": "SIGINT",
+      "discord_role": {
+        "name": "SIGINT",
+        "id": "1577625519548268665"
+      },
+      "code": 4,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "にんにくチューブ",
+      "discord_role": {
+        "name": "にんにくチューブ",
+        "id": "1577625497947471942"
+      },
+      "code": 5,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "LEFTOA",
+      "discord_role": {
+        "name": "LEFTOA",
+        "id": "1577625502200369163"
+      },
+      "code": 6,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "ADSL",
+      "discord_role": {
+        "name": "ADSL",
+        "id": "1577625541186560092"
+      },
+      "code": 7,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "MICON",
+      "discord_role": {
+        "name": "MICON",
+        "id": "1577625520869478570"
+      },
+      "code": 8,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "ふるこみっと２",
+      "discord_role": {
+        "name": "ふるこみっと２",
+        "id": "1577625522127769630"
+      },
+      "code": 9,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "KogCoder",
+      "discord_role": {
+        "name": "KogCoder",
+        "id": "1577625523763413053"
+      },
+      "code": 10,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "ccuser",
+      "discord_role": {
+        "name": "ccuser",
+        "id": "1577625542780518452"
+      },
+      "code": 13,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "Convivial_net_A",
+      "discord_role": {
+        "name": "Convivial_net_A",
+        "id": "1577625544718159994"
+      },
+      "code": 17,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "Hello world",
+      "discord_role": {
+        "name": "Hello world",
+        "id": "1577625549390745660"
+      },
+      "code": 19,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "結束baud",
+      "discord_role": {
+        "name": "結束baud",
+        "id": "1577625537168547912"
+      },
+      "code": 20,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "302 Found",
+      "discord_role": {
+        "name": "302 Found",
+        "id": "1577625506482749533"
+      },
+      "code": 21,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "金魚鹿",
+      "discord_role": {
+        "name": "金魚鹿",
+        "id": "1577625525172576507"
+      },
+      "code": 22,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "季節畑",
+      "discord_role": {
+        "name": "季節畑",
+        "id": "1577625526560890974"
+      },
+      "code": 24,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "じしゃく",
+      "discord_role": {
+        "name": "じしゃく",
+        "id": "1577625516616187976"
+      },
+      "code": 25,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "味処まるたか",
+      "discord_role": {
+        "name": "味処まるたか",
+        "id": "1577625508475310212"
+      },
+      "code": 26,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": ":zipper_mouth:",
+      "discord_role": {
+        "name": ":zipper_mouth:",
+        "id": "1577625528653844675"
+      },
+      "code": 27,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "REMIX",
+      "discord_role": {
+        "name": "REMIX",
+        "id": "1577625510610083930"
+      },
+      "code": 28,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "team-rat-2",
+      "discord_role": {
+        "name": "team-rat-2",
+        "id": "1577625535889014795"
+      },
+      "code": 29,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "あと58分で京都駅に着くよ",
+      "discord_role": {
+        "name": "あと58分で京都駅に着くよ",
+        "id": "1577625503521837107"
+      },
+      "code": 31,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "破壊王ブレイキング4",
+      "discord_role": {
+        "name": "破壊王ブレイキング4",
+        "id": "1577625496794173480"
+      },
+      "code": 32,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "いいくるめ高専",
+      "discord_role": {
+        "name": "いいくるめ高専",
+        "id": "1577625518243717150"
+      },
+      "code": 33,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "こんぶ",
+      "discord_role": {
+        "name": "こんぶ",
+        "id": "1577625547758895174"
+      },
+      "code": 34,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "P01TERGEIST",
+      "discord_role": {
+        "name": "P01TERGEIST",
+        "id": "1577625529836769393"
+      },
+      "code": 35,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "なんでもいいよ",
+      "discord_role": {
+        "name": "なんでもいいよ",
+        "id": "1577625538451734568"
+      },
+      "code": 36,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "ｲ左ｶﾛ貝大\\ (^o^) /",
+      "discord_role": {
+        "name": "ｲ左ｶﾛ貝大\\ (^o^) /",
+        "id": "1577625499201577143"
+      },
+      "code": 37,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "r13s",
+      "discord_role": {
+        "name": "r13s",
+        "id": "1577625531476615230"
+      },
+      "code": 38,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "たかやま鯖審議会",
+      "discord_role": {
+        "name": "たかやま鯖審議会",
+        "id": "1577625551055618238"
+      },
+      "code": 39,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "大学会館前(仮)",
+      "discord_role": {
+        "name": "大学会館前(仮)",
+        "id": "1577625512149262337"
+      },
+      "code": 41,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "traPPing...",
+      "discord_role": {
+        "name": "traPPing…",
+        "id": "1577625505148965065"
+      },
+      "code": 42,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "こけハウス",
+      "discord_role": {
+        "name": "こけハウス",
+        "id": "1577625500547948576"
+      },
+      "code": 43,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "千葉工大で、何を始めるつもりなのか。",
+      "discord_role": {
+        "name": "千葉工大で、何を始めるつもりなのか。",
+        "id": "1577625534727454810"
+      },
+      "code": 44,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "AI Sloper Pro MAX",
+      "discord_role": {
+        "name": "AI Sloper Pro MAX",
+        "id": "1577625533141749851"
+      },
+      "code": 45,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "猫は神",
+      "discord_role": {
+        "name": "猫は神",
+        "id": "1577625539538190400"
+      },
+      "code": 46,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "第三エリア前",
+      "discord_role": {
+        "name": "第三エリア前",
+        "id": "1577625514875813898"
+      },
+      "code": 47,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "運営1",
+      "discord_role": {
+        "name": "運営1",
+        "id": "1577625552888668160"
+      },
+      "code": 50,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    },
+    {
+      "name": "運営2",
+      "discord_role": {
+        "name": "運営2",
+        "id": "1577625554641879132"
+      },
+      "code": 51,
+      "organization": "ICTSC 2026 二次予選",
+      "member_limit": 10
+    }
+  ]
+}
