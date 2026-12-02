@@ -78,6 +78,18 @@ spec:
           value: 'true'
         - name: ICTSC_ALLOWED_ORIGINS
           value: https://contest.k8s-dev.ictsc.net,https://admin-contest.k8s-dev.ictsc.net
+        - name: ICTSC_WEB_PUSH_VAPID_PUBLIC_KEY
+          valueFrom:
+            secretKeyRef:
+              name: scoreserver-web-push
+              key: public-key
+        - name: ICTSC_WEB_PUSH_VAPID_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: scoreserver-web-push
+              key: private-key
+        - name: ICTSC_WEB_PUSH_VAPID_SUBJECT
+          value: https://contest.k8s-dev.ictsc.net/
         - name: ICTSC_DISCORD_CONTESTANT_REDIRECT_URI
           value: https://contest.k8s-dev.ictsc.net/api/v1/auth/discord/callback
         - name: ICTSC_DISCORD_ADMIN_REDIRECT_URI
