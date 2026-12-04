@@ -7,6 +7,8 @@ resources:
   - ./edge-application.yaml
   - ./resources/storageclass-nfs.yaml
   - ./resources/storageclass-longhorn-single-replica.yaml
+  - ./resources/storageclass-longhorn-retain.yaml
+  - ./resources/storageclass-longhorn-single-replica-retain.yaml
   - ./resources/regalia-openapi-database.yaml
   - ./resources/longhorn.yaml
   - ./resources/longhorn-metrics-policy.yaml
