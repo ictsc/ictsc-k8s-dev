@@ -4,6 +4,7 @@ resources:
 - route-contestant.yaml
 - route-admin.yaml
 - migrate.yaml
+- backend-egress.yaml
 namespace: scoreserver
 # Argo CD Image Updater rewrites these tags on every regalia main build
 # (manifest/base/apps/regalia/image-updater.yaml). The three images come from
