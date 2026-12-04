@@ -1,0 +1,99 @@
+# scoreserver-backend の外向き通信を必要な宛先だけに絞る（Web Push 送信先 SSRF の多層防御）。
+# 外へは公開アドレスの 443 だけ。宛先の一覧と理由は各 rule のコメントを参照。
+#
+# 有効にする順序: この環境で Web Push 対策（ictsc-regalia の fix/webpush-ssrf、最初の commit 5fa955ed）を
+# 含む backend イメージが動いていることを確かめてから入れる。2026-12-04 時点で固定している
+# sha-598aa8e には対策が入っていない。
+#
+# egress だけを制限する（ingress は書かない）。ingress を書くと Gateway（ingress エンティティ）・
+# kubelet の probe（host）・frontend からの通信を許可し直す必要があり、漏れると API が止まる。
+#
+# 残余リスク（受け入れ済みの前提）: クラスタ自身の Gateway（dev 27.133.146.104、80/443）宛ては、
+# Cilium が Envoy に振り向けるため、下の CIDR 除外では遮断できない（ai-chat の mcp-fetch で確認済み）。
+# ただし Gateway 経由で届く範囲は、インターネット上の誰でも届く範囲と同じ。このリポジトリで描画した
+# ルート（2026-12-04）は次のとおりで、送信元 IP で制限しているものはない。
+#   argocd / dex / grafana         … 公開。各アプリのログイン（Dex 経由の OIDC など）
+#   httpbin / longhorn             … 公開。oauth2-proxy の ExternalAuth
+#   contest（参加者）               … 公開。regalia-auth の ExternalAuth（refresh API だけは GitHub OIDC をアプリで検証）
+#   admin-contest                  … contest へのリダイレクトだけ
+#   collector（ictsc-audience）     … 公開。/v1/logs の受信
+#   80/tcp                         … HTTPS へのリダイレクトと ACME の HTTP-01 だけ
+#   pr-N（PR プレビュー）           … 公開。preview-proxy（regalia-auth）
+# 別リポジトリや手動で作ったルート（ai-chat など）は含まない。確認手順は報告書を参照。
+# 送信元ネットワークで守るルートを Gateway に足すときは、この前提が崩れるので見直す。
+#
+# openapi-prod/backend-egress.yaml とそろえる（違いは OTel の rule と VIP だけ）。prod は別 PR で入れる。
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: scoreserver-backend-egress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: scoreserver-backend
+  egress:
+    # PostgreSQL（CloudNativePG の postgres クラスタ。ICTSC_DATABASE_URL の postgres-rw）
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # Valkey（ICTSC_REDIS_URL の valkey-proxy。regalia-valkey チャートの Pod）
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: valkey
+            app.kubernetes.io/instance: valkey
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    # DNS（CoreDNS）
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    # OTel collector（OTEL_EXPORTER_OTLP_ENDPOINT。dev だけ）
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: opentelemetry-collector
+            app.kubernetes.io/instance: opentelemetry-collector
+      toPorts:
+        - ports:
+            - port: "4317"
+              protocol: TCP
+    # インターネットの HTTPS: Discord（OAuth2・API）、GitHub（API・Actions OIDC）、rstate.ictsc.net、
+    # Web Push の各サービス（FCM・Mozilla・Apple・WNS）。どれも 443 だけを使う。
+    # CIDR 指定はクラスタ内の Pod・ノードには一致しない（Cilium の仕様）が、念のためプライベート帯等も除外する。
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/3
+            # ICTSC のクラスタの公開セグメント（ノード・API VIP・Gateway VIP。dev 27.133.146.96/27、
+            # prod 163.43.86.192/27 は omni/clusters/prod/README.md）
+            - 27.133.146.96/27
+            - 163.43.86.192/27
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
