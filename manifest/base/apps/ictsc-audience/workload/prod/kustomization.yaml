@@ -11,3 +11,6 @@ patches:
       - op: add
         path: /spec/hostnames
         value: [collector.k8s.ictsc.net]
+images:
+  - name: ghcr.io/ictsc/ictsc-audience-collector
+    digest: sha256:d7c35b925b7f84ead31f2daebb7a73d2691188df1febd37c88a02a2108305518
