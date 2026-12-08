@@ -9,20 +9,26 @@ spec:
       rules:
         - alert: AiChatStorageLow
           expr: |
-            min by (namespace) (kubelet_volume_stats_available_bytes{namespace="ai-chat"} / kubelet_volume_stats_capacity_bytes{namespace="ai-chat"}) < 0.25
+            min by (namespace, persistentvolumeclaim) (
+              kubelet_volume_stats_available_bytes{namespace="ai-chat"}
+              / kubelet_volume_stats_capacity_bytes{namespace="ai-chat"}
+            ) < 0.25
           for: 10m
           labels: {severity: warning}
           annotations:
-            summary: "ai-chat のストレージ（共有 NFS）の空きが 25% 未満"
-            description: "空き {{ $value | humanizePercentage }}。監査 DB・アップロード・spend logs の増え方を確認し、必要なら制限を下げる。"
+            summary: "ai-chat の PVC {{ $labels.persistentvolumeclaim }} の空きが 25% 未満（使用率 75% 超）"
+            description: "PVC {{ $labels.persistentvolumeclaim }} の空きが {{ $value | humanizePercentage }} です。増え方を確認し、必要なら利用制限の強化や PVC 拡張・保持期間による削除を検討してください。"
         - alert: AiChatStorageCritical
           expr: |
-            min by (namespace) (kubelet_volume_stats_available_bytes{namespace="ai-chat"} / kubelet_volume_stats_capacity_bytes{namespace="ai-chat"}) < 0.10
+            min by (namespace, persistentvolumeclaim) (
+              kubelet_volume_stats_available_bytes{namespace="ai-chat"}
+              / kubelet_volume_stats_capacity_bytes{namespace="ai-chat"}
+            ) < 0.10
           for: 5m
           labels: {severity: critical}
           annotations:
-            summary: "ai-chat のストレージ（共有 NFS）の空きが 10% 未満"
-            description: "空き {{ $value | humanizePercentage }}。空きが 1GiB を切ると upload-archiver が not ready になり、LibreChat が止まる。"
+            summary: "ai-chat の PVC {{ $labels.persistentvolumeclaim }} の空きが 10% 未満（使用率 90% 超）"
+            description: "PVC {{ $labels.persistentvolumeclaim }} の空きが {{ $value | humanizePercentage }} です。満杯になると書き込みが失敗し、librechat-upload-archive が空き 1GiB を切ると upload-archiver が not ready になり LibreChat が停止します。"
         - alert: AiChatUploadArchiverNotReady
           expr: |
             max by (namespace) (kube_pod_container_status_ready{namespace="ai-chat", container="upload-archiver"}) < 1

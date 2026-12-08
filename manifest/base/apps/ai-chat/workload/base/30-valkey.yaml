@@ -5,6 +5,7 @@ metadata:
   namespace: ai-chat
 spec:
   accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn-single-replica-retain
   resources:
     requests:
       storage: 1Gi

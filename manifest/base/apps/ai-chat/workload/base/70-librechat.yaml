@@ -61,7 +61,8 @@ metadata:
   name: librechat-files
   namespace: ai-chat
 spec:
-  accessModes: ["ReadWriteMany"]
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn-single-replica-retain
   resources:
     requests:
       storage: 5Gi
@@ -72,7 +73,8 @@ metadata:
   name: librechat-upload-archive
   namespace: ai-chat
 spec:
-  accessModes: ["ReadWriteMany"]
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn-single-replica-retain
   resources:
     requests:
       storage: 5Gi
@@ -87,6 +89,8 @@ metadata:
     app.kubernetes.io/part-of: ai-chat
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: librechat
