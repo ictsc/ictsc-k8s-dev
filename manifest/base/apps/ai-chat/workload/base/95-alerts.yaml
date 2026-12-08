@@ -36,4 +36,36 @@ spec:
           labels: {severity: critical}
           annotations:
             summary: "upload-archiver が not ready（LibreChat が Service から外れている）"
-            description: "監査 DB に書けない・未送信の記録がある・保管先の空き不足・監視ループの停止のいずれか。kubectl logs deploy/librechat -c upload-archiver を確認する。"
+            description: "監査 DB に書けない・未送信の記録がある・保管先の空き不足（95% 以上または 1GiB 未満）・監視ループの停止のいずれか。kubectl logs deploy/librechat -c upload-archiver を確認する。"
+        - alert: AiChatArchiveQuotaThrottleActive
+          expr: |
+            min by (namespace) (ictsc_upload_archive_quota_scale{namespace="ai-chat"}) < 1
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: "ai-chat の保管クォータ段階圧縮が発動中（scale={{ $value }}）"
+            description: "librechat-upload-archive の利用可能容量使用率が 70%（1/2）または 85%（1/4）を超え、実効保管上限が圧縮されています。使用量を確認してください。"
+        - alert: AiChatArchiveOverQuotaActive
+          expr: |
+            max by (namespace) (ictsc_upload_archive_over_quota_users{namespace="ai-chat"} + ictsc_upload_archive_over_quota_teams{namespace="ai-chat"}) > 0
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: "ai-chat で保管上限超過（over 状態）の利用者／チームが発生中（{{ $value }} 件）"
+            description: "保管上限超過により対象利用者／チームのアップロード保管および LLM 呼び出しが 429 制限されています。必要に応じて ictsc:user:<DiscordID> の archive_bytes で個別緩和してください。"
+        - alert: AiChatArchiveQuotaRejected
+          expr: |
+            increase(ictsc_upload_archive_quota_rejected_total{namespace="ai-chat"}[15m]) > 0
+          for: 1m
+          labels: {severity: warning}
+          annotations:
+            summary: "ai-chat で保管クォータまたは空き不足によるコピー前拒否が発生（直近 15 分で {{ $value | humanize }} 件）"
+            description: "audit.upload_log の event=quota_rejected / space_rejected / space_check_failed を確認してください。"
+        - alert: AiChatUploadArchiverMetricsMissing
+          expr: |
+            absent(ictsc_upload_archive_usage_ratio{namespace="ai-chat"})
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "upload-archiver のメトリクス（ictsc_upload_archive_usage_ratio）が収集できていない"
+            description: "PodMonitor/upload-archiver または監視経路（monitoring → ai-chat:8090）の異常により、保管クォータ・空き容量メトリクスが欠落しています。Prometheus targets と librechat Pod を確認してください。"

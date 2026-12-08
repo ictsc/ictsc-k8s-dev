@@ -1,0 +1,5 @@
+# 保持期間を過ぎたデータを削除する CronJob（既定は DRY_RUN）。まだ有効にしていない。
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - retention.yaml
