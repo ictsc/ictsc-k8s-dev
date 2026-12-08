@@ -1,0 +1,314 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: ai-chat
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values: [sandbox]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: litellm
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: litellm
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: librechat
+        - matchLabels:
+            app.kubernetes.io/name: litellm-bootstrap
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+  egress:
+    - toFQDNs:
+        - matchName: api.ai.sakura.ad.jp
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: ai-chat-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: valkey
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: valkey
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: valkey
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: litellm
+        - matchLabels:
+            app.kubernetes.io/name: librechat
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: postgres
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: ai-chat-db
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: litellm
+        - matchLabels:
+            app.kubernetes.io/name: mcp-fetch
+        - matchLabels:
+            app.kubernetes.io/name: discord-oidc
+        - matchLabels:
+            app.kubernetes.io/name: librechat
+        - matchLabels:
+            app.kubernetes.io/name: audit-schema
+        - matchLabels:
+            cnpg.io/cluster: ai-chat-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-system
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "8000"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+            - port: "7445"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: ai-chat-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mongodb
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mongodb
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: librechat
+        - matchLabels:
+            app.kubernetes.io/name: mongodb-users
+      toPorts:
+        - ports:
+            - port: "27017"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: librechat
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: librechat
+  ingress:
+    - fromEntities: [ingress]
+      toPorts:
+        - ports:
+            - port: "3080"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: litellm
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: mcp-fetch
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: mongodb
+      toPorts:
+        - ports:
+            - port: "27017"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: valkey
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: ai-chat-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toCIDR: [27.133.146.96/27]
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          rules:
+            http:
+              - host: "ai-chat-auth.k8s-dev.ictsc.net"
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: discord-oidc
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: litellm-bootstrap
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: litellm-bootstrap
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: litellm
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: audit-schema
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: audit-schema
+  ingress: []
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: ai-chat-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mongodb-users
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mongodb-users
+  ingress: []
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: mongodb
+      toPorts:
+        - ports:
+            - port: "27017"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: discord-oidc-from-librechat
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: discord-oidc
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: librechat
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

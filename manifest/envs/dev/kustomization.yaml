@@ -1,6 +1,7 @@
 resources:
   - ../../base
   - ./resources/ictsc-audience.yaml
+  - ./resources/ai-chat.yaml
   - ../../base/apps/ictsc-audience/dashboard
   - ../../base/infra/plugin-barman-cloud
   - ../../base/infra/external-secrets
@@ -70,6 +71,13 @@ patches:
         value:
           - name: Environment
             value: dev
+  - target: {kind: Application, name: ai-chat}
+    patch: |-
+      - op: add
+        path: /spec/info/-
+        value:
+          name: Sync
+          value: 画面の Sync を押さない。段階のコミットを指定して担当者が同期する（apps/ai-chat/README.md）
   - target: {kind: Application, name: cilium}
     patch: |-
       - op: add

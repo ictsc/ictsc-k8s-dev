@@ -1,0 +1,119 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ai-chat-public
+  namespace: ai-chat
+spec:
+  secretName: ai-chat-public-tls
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+  dnsNames:
+    - ai-chat.k8s-dev.ictsc.net
+    - ai-chat-auth.k8s-dev.ictsc.net
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: ai-chat
+  namespace: ai-chat
+spec:
+  parentRef:
+    name: external
+    namespace: gateway
+  listeners:
+    - name: https-chat
+      hostname: ai-chat.k8s-dev.ictsc.net
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - {name: ai-chat-public-tls}
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https-auth
+      hostname: ai-chat-auth.k8s-dev.ictsc.net
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - {name: ai-chat-public-tls}
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: librechat
+  namespace: ai-chat
+spec:
+  parentRefs:
+    - {group: gateway.networking.k8s.io, kind: ListenerSet, name: ai-chat, sectionName: https-chat}
+  hostnames:
+    - ai-chat.k8s-dev.ictsc.net
+  rules:
+    - backendRefs:
+        - {name: librechat, port: 3080}
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - {name: Strict-Transport-Security, value: "max-age=31536000"}
+              - {name: X-Content-Type-Options, value: nosniff}
+              - {name: X-Frame-Options, value: DENY}
+              - {name: Referrer-Policy, value: strict-origin-when-cross-origin}
+      timeouts:
+        request: 1200s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: discord-oidc
+  namespace: ai-chat
+spec:
+  parentRefs:
+    - {group: gateway.networking.k8s.io, kind: ListenerSet, name: ai-chat, sectionName: https-auth}
+  hostnames:
+    - ai-chat-auth.k8s-dev.ictsc.net
+  rules:
+    - backendRefs:
+        - {name: discord-oidc, port: 8080}
+      timeouts:
+        request: 60s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ai-chat-http-redirect
+  namespace: ai-chat
+spec:
+  parentRefs:
+    - {name: external, namespace: gateway, sectionName: http}
+  hostnames:
+    - ai-chat.k8s-dev.ictsc.net
+    - ai-chat-auth.k8s-dev.ictsc.net
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: acme-http-solver
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      acme.cert-manager.io/http01-solver: "true"
+  ingress:
+    - fromEntities: [ingress]
+      toPorts:
+        - ports:
+            - port: "8089"
+              protocol: TCP
+  egress: []

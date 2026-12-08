@@ -1,0 +1,228 @@
+# CronJob は実行しないひな形。libera の ops/code-configmaps.sh run-job が Job を作る。
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ai-chat-db
+  namespace: ai-chat
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17
+  storage:
+    size: 4Gi
+    storageClass: nfs
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  enableSuperuserAccess: false
+  bootstrap:
+    initdb:
+      database: litellm
+      owner: litellm
+  managed:
+    roles:
+      - name: audit_owner
+        ensure: present
+        login: true
+        passwordSecret: {name: ai-chat-db-audit-owner}
+      - name: fetch_writer
+        ensure: present
+        login: true
+        passwordSecret: {name: ai-chat-db-fetch-writer}
+      - name: auth_writer
+        ensure: present
+        login: true
+        passwordSecret: {name: ai-chat-db-auth-writer}
+      - name: llm_writer
+        ensure: present
+        login: true
+        passwordSecret: {name: ai-chat-db-llm-writer}
+      - name: upload_writer
+        ensure: present
+        login: true
+        passwordSecret: {name: ai-chat-db-upload-writer}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: ai-chat-audit
+  namespace: ai-chat
+spec:
+  cluster:
+    name: ai-chat-db
+  name: audit
+  owner: audit_owner
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: audit-schema
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/name: audit-schema
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  suspend: true
+  schedule: "0 0 1 1 *"
+  jobTemplate:
+    spec:
+      backoffLimit: 20
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: audit-schema
+            app.kubernetes.io/part-of: ai-chat
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: psql
+              image: ghcr.io/cloudnative-pg/postgresql:17
+              command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", "/schema/schema.sql"]
+              env:
+                - name: PGDATABASE
+                  value: audit
+                - name: PGHOST
+                  value: ai-chat-db-rw.ai-chat.svc
+                - name: PGUSER
+                  value: audit_owner
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: ai-chat-db-audit-owner, key: password}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - {name: schema, mountPath: /schema, readOnly: true}
+          volumes:
+            - name: schema
+              configMap:
+                name: audit-schema
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ai-chat-db-audit-owner
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: ai-chat-db-audit-owner
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: audit_owner
+        password: '{{ .password }}'
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ai-chat-db-fetch-writer
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: ai-chat-db-fetch-writer
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: fetch_writer
+        password: '{{ .password }}'
+        uri: 'postgresql://fetch_writer:{{ .password }}@ai-chat-db-rw.ai-chat.svc:5432/audit'
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ai-chat-db-auth-writer
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: ai-chat-db-auth-writer
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: auth_writer
+        password: '{{ .password }}'
+        uri: 'postgresql://auth_writer:{{ .password }}@ai-chat-db-rw.ai-chat.svc:5432/audit'
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ai-chat-db-llm-writer
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: ai-chat-db-llm-writer
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: llm_writer
+        password: '{{ .password }}'
+        uri: 'postgresql://llm_writer:{{ .password }}@ai-chat-db-rw.ai-chat.svc:5432/audit'
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ai-chat-db-upload-writer
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: ai-chat-db-upload-writer
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: upload_writer
+        password: '{{ .password }}'
+        uri: 'postgresql://upload_writer:{{ .password }}@ai-chat-db-rw.ai-chat.svc:5432/audit'
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}

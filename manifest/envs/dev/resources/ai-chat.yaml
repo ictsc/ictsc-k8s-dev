@@ -1,0 +1,40 @@
+# ai-chat（dev だけ）。自動同期しない。段階ごとのコミットを指定して手動で Sync する
+# （manifest/base/apps/ai-chat/README.md）。finalizer を付けないので、Application を消しても資源は残る。
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ai-chat
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  sourceRepos:
+    - git@github.com:ictsc/ictsc-k8s-dev.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: ai-chat
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ai-chat
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: ai-chat
+  source:
+    repoURL: git@github.com:ictsc/ictsc-k8s-dev.git
+    targetRevision: refs/heads/main
+    path: manifest/base/apps/ai-chat/workload/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ai-chat
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
+      - FailOnSharedResource=true

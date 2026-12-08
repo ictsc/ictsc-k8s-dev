@@ -1,0 +1,173 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mcp-fetch-token
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: mcp-fetch-token
+    creationPolicy: Owner
+    template:
+      data:
+        token: '{{ .password }}'
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: alnum-48
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-fetch
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/name: mcp-fetch
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-fetch
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mcp-fetch
+        app.kubernetes.io/part-of: ai-chat
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp-fetch
+          image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+          command: ["python3", "-I", "-c", "import sys; sys.path[:0] = ['/app', '/app/vendor.zip']; import server; server.main()"]
+          env:
+            - name: MCP_FETCH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-fetch-token
+                  key: token
+            - name: AUDIT_DATABASE_URI
+              valueFrom:
+                secretKeyRef:
+                  name: ai-chat-db-fetch-writer
+                  key: uri
+            - name: FETCH_DENY_CIDRS
+              value: "27.133.146.96/27,163.43.86.192/27"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: app
+              mountPath: /app
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: app
+          configMap:
+            name: mcp-fetch-app
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-fetch
+  namespace: ai-chat
+spec:
+  selector:
+    app.kubernetes.io/name: mcp-fetch
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-fetch
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-fetch
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: librechat
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: ai-chat-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/3
+            - 27.133.146.96/27
+            - 163.43.86.192/27
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
