@@ -1,0 +1,106 @@
+# 検証用の Pod。Argo CD の対象外で、必要なときに手で適用し、終わったら消す。
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ai-chat-toolbox
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/name: ai-chat-test
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Always
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: toolbox
+      image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+      command: ["sleep", "infinity"]
+      env:
+        - name: LITELLM_URL
+          value: http://litellm.ai-chat.svc:4000
+        - name: LITELLM_MASTER_KEY
+          valueFrom:
+            secretKeyRef:
+              name: litellm-master-key
+              key: master-key
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        - name: MCP_FETCH_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: mcp-fetch-token
+              key: token
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: discord-oidc-client
+              key: oidc-client-secret
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 256Mi
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ai-chat-test
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: ai-chat-test
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: litellm
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: librechat
+      toPorts:
+        - ports:
+            - port: "3080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: mcp-fetch
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: discord-oidc
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: fake-discord
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP

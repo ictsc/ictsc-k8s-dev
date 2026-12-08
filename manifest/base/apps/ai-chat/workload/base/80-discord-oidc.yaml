@@ -1,0 +1,227 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: ai-chat-selfsigned
+  namespace: ai-chat
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: discord-oidc-signing
+  namespace: ai-chat
+spec:
+  secretName: discord-oidc-signing
+  commonName: discord-oidc id_token signing key
+  duration: 87600h
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    encoding: PKCS1
+    rotationPolicy: Never
+  issuerRef:
+    name: ai-chat-selfsigned
+    kind: Issuer
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: discord-oidc-client
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: discord-oidc-client
+    creationPolicy: Owner
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+      rewrite: [{regexp: {source: password, target: oidc-client-secret}}]
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: discord-app
+  namespace: ai-chat
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: sakura-secret-manager-ai-chat
+  target:
+    name: discord-app
+    creationPolicy: Owner
+  data:
+    - secretKey: client-id
+      remoteRef: {key: scoreserver-discord-client-id}
+    - secretKey: client-secret
+      remoteRef: {key: scoreserver-discord-client-secret}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discord-oidc
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/name: discord-oidc
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: discord-oidc
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: discord-oidc
+        app.kubernetes.io/part-of: ai-chat
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: discord-oidc
+          image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+          command: ["python3", "-I", "-c", "import sys; sys.path[:0] = ['/app', '/app/vendor.zip']; import server; server.main()"]
+          env:
+            - name: OIDC_ISSUER
+              value: https://ai-chat-auth.k8s-dev.ictsc.net
+            - name: OIDC_CLIENT_ID
+              value: librechat
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: discord-oidc-client, key: oidc-client-secret}
+            - name: OIDC_REDIRECT_URIS
+              value: https://ai-chat.k8s-dev.ictsc.net/oauth/openid/callback
+            - name: OIDC_SIGNING_KEY_PEM
+              valueFrom:
+                secretKeyRef: {name: discord-oidc-signing, key: tls.key}
+            - name: DISCORD_CLIENT_ID
+              valueFrom:
+                secretKeyRef: {name: discord-app, key: client-id}
+            - name: DISCORD_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: discord-app, key: client-secret}
+            - name: DISCORD_GUILD_ID
+              value: "1543123371695411240"
+            - name: DISCORD_STAFF_ROLE_IDS
+              value: "1547264644832563280"
+            - name: DISCORD_TEAM_ROLES
+              valueFrom:
+                configMapKeyRef: {name: discord-team-roles, key: teams.json}
+            - name: AUDIT_DATABASE_URI
+              valueFrom:
+                secretKeyRef: {name: ai-chat-db-auth-writer, key: uri}
+            - name: VALKEY_HOST
+              value: valkey.ai-chat.svc
+            - name: VALKEY_PORT
+              value: "6379"
+            - name: VALKEY_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: valkey-auth, key: password}
+            - name: VALKEY_QUEUE_MAX
+              value: "256"
+            - name: VALKEY_TEAM_TTL
+              value: "43200"
+            - name: PORT
+              value: "8080"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: HEALTH_PORT
+              value: "8081"
+            - name: TRUST_FORWARDED
+              value: "true"
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: health
+              containerPort: 8081
+          readinessProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: app, mountPath: /app, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: app
+          configMap:
+            name: discord-oidc-app
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: discord-oidc
+  namespace: ai-chat
+spec:
+  selector:
+    app.kubernetes.io/name: discord-oidc
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: discord-oidc
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: discord-oidc
+  ingress:
+    - fromEntities: [ingress]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: librechat
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: ai-chat-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: valkey
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: discord.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

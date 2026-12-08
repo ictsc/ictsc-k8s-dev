@@ -1,0 +1,100 @@
+# 削除から除外する Discord ID は Git に置かず、Secret retention-hold（キー hold-discord-ids.txt）を手で作って渡す。
+# コードの ConfigMap retention-app は libera から投入する。
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ai-chat-retention
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/name: ai-chat-retention
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  schedule: "30 3 * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: ai-chat-retention
+            app.kubernetes.io/part-of: ai-chat
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          affinity:
+            podAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: librechat
+                    topologyKey: kubernetes.io/hostname
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: retention
+              image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+              command: ["python3", "-I", "-c", "import sys; sys.path[:0] = ['/app', '/app/vendor.zip']; import retention; sys.exit(retention.main())"]
+              env:
+                - {name: DRY_RUN, value: "true"}
+                - {name: RETENTION_MODE, value: "purge"}
+                - {name: RETENTION_DAYS, value: "30"}
+                - {name: METADATA_RETENTION_DAYS, value: "365"}
+                - {name: CONTEST_END_AT, value: ""}
+                - {name: CONFIRM_EXCLUSIVE_MOUNT, value: "false"}
+                - {name: PG_DELETE_BATCH_SIZE, value: "1000"}
+                - {name: PURGE_SOURCE_FILES, value: "true"}
+                - {name: PURGE_MONGODB, value: "true"}
+                - {name: RECONCILE_VALKEY, value: "true"}
+                - {name: ARCHIVE_ROOT, value: /archive}
+                - {name: FILES_ROOT, value: /files}
+                - {name: HOLD_LIST_FILE, value: /hold/hold-discord-ids.txt}
+                - name: AUDIT_OWNER_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: ai-chat-db-audit-owner, key: password}
+                - {name: AUDIT_DATABASE_URI, value: "postgresql://audit_owner:$(AUDIT_OWNER_PASSWORD)@ai-chat-db-rw.ai-chat.svc:5432/audit"}
+                - name: LITELLM_DATABASE_URI
+                  valueFrom:
+                    secretKeyRef: {name: ai-chat-db-app, key: uri}
+                - name: MONGO_URI
+                  valueFrom:
+                    secretKeyRef: {name: mongodb-auth, key: MONGO_URI}
+                - {name: VALKEY_HOST, value: valkey.ai-chat.svc}
+                - {name: VALKEY_PORT, value: "6379"}
+                - name: VALKEY_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: valkey-auth, key: password}
+                - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+                - {name: PYTHONUNBUFFERED, value: "1"}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 512Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              volumeMounts:
+                - {name: app, mountPath: /app, readOnly: true}
+                - {name: hold, mountPath: /hold, readOnly: true}
+                - {name: upload-archive, mountPath: /archive, readOnly: true}
+                - {name: files, mountPath: /files, readOnly: true}
+          volumes:
+            - name: app
+              configMap: {name: retention-app}
+            - name: hold
+              secret: {secretName: retention-hold}
+            - name: upload-archive
+              persistentVolumeClaim: {claimName: librechat-upload-archive}
+            - name: files
+              persistentVolumeClaim: {claimName: librechat-files}

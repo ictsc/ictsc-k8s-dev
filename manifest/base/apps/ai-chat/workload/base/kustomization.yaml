@@ -1,0 +1,70 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 00-namespace.yaml
+  - 05-resource-quota.yaml
+  - 10-secrets.yaml
+  - 20-postgres.yaml
+  - 30-valkey.yaml
+  - 40-litellm.yaml
+  - 50-mcp-fetch.yaml
+  - 60-mongodb.yaml
+  - 70-librechat.yaml
+  - 80-discord-oidc.yaml
+  - 90-network-policy.yaml
+  - 94-monitoring.yaml
+  - 95-alerts.yaml
+
+# 設定の ConfigMap だけをここで作る。コードの ConfigMap は Git に置かず、libera から投入する（README 参照）。
+configMapGenerator:
+  - name: litellm-config
+    namespace: ai-chat
+    files:
+      - litellm/config.yaml
+  - name: librechat-config
+    namespace: ai-chat
+    files:
+      - librechat/librechat.yaml
+  - name: librechat-env
+    namespace: ai-chat
+    envs:
+      - librechat/env
+
+patches:
+  # 同期の順序。PVC は使う workload と同じ wave に置く（WaitForFirstConsumer のため）。
+  - target: {kind: Namespace}
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-wave: "-20"}}
+  - target: {kind: "(ResourceQuota|NetworkPolicy|CiliumNetworkPolicy|ExternalSecret|Password|ConfigMap|Service|Issuer|Certificate)"}
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-wave: "-15"}}
+  - target: {kind: "(Cluster|Database|StatefulSet)"}
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-wave: "-10"}}
+  - target: {kind: "(Deployment|PersistentVolumeClaim)", name: "valkey|valkey-data"}
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-wave: "-10"}}
+  # データと生成した秘密を持つ資源は、Argo CD に消させない。
+  - target: {kind: "(Namespace|PersistentVolumeClaim|Cluster|Database|StatefulSet|ExternalSecret|Issuer|Certificate)"}
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}}
+  - target: {kind: Password}
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-options: "Prune=false"}}
+  - target: {kind: ExternalSecret, name: "sakura-ai-engine|discord-app"}
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-options: "Prune=false"}}

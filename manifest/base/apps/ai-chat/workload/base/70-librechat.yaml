@@ -1,0 +1,358 @@
+# CronJob は実行しないひな形。libera の ops/code-configmaps.sh run-job が Job を作る。
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: hex-32
+  namespace: ai-chat
+spec:
+  length: 32
+  encoding: hex
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: hex-16
+  namespace: ai-chat
+spec:
+  length: 16
+  encoding: hex
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: librechat-secrets
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: librechat-secrets
+    creationPolicy: Owner
+    template:
+      mergePolicy: Merge
+      data:
+        LITELLM_API_KEY: 'sk-{{ .litellm_key_raw }}'
+  dataFrom:
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: hex-32}
+      rewrite: [{regexp: {source: password, target: CREDS_KEY}}]
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: hex-16}
+      rewrite: [{regexp: {source: password, target: CREDS_IV}}]
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+      rewrite: [{regexp: {source: password, target: JWT_SECRET}}]
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+      rewrite: [{regexp: {source: password, target: JWT_REFRESH_SECRET}}]
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+      rewrite: [{regexp: {source: password, target: OPENID_SESSION_SECRET}}]
+    - sourceRef:
+        generatorRef: {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+      rewrite: [{regexp: {source: password, target: litellm_key_raw}}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: librechat-files
+  namespace: ai-chat
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn-single-replica-retain
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: librechat-upload-archive
+  namespace: ai-chat
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn-single-replica-retain
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: librechat
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/name: librechat
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: librechat
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: librechat
+        app.kubernetes.io/part-of: ai-chat
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8090"
+        prometheus.io/path: "/metrics"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: librechat
+          image: ghcr.io/librechat-ai/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+          envFrom:
+            - configMapRef:
+                name: librechat-env
+          env:
+            - name: NODE_OPTIONS
+              value: "--import=/app/pdf-guard/register.mjs"
+            - name: PDF_GUARD_MAX_PAGES
+              value: "200"
+            - name: PDF_GUARD_MAX_CHARS
+              value: "1000000"
+            - name: PDF_GUARD_MAX_MS
+              value: "15000"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef: {name: mongodb-auth, key: MONGO_URI}
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: valkey-auth, key: password}
+            - name: REDIS_URI
+              value: "redis://:$(REDIS_PASSWORD)@valkey.ai-chat.svc:6379"
+            - name: CREDS_KEY
+              valueFrom:
+                secretKeyRef: {name: librechat-secrets, key: CREDS_KEY}
+            - name: CREDS_IV
+              valueFrom:
+                secretKeyRef: {name: librechat-secrets, key: CREDS_IV}
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: librechat-secrets, key: JWT_SECRET}
+            - name: JWT_REFRESH_SECRET
+              valueFrom:
+                secretKeyRef: {name: librechat-secrets, key: JWT_REFRESH_SECRET}
+            - name: OPENID_SESSION_SECRET
+              valueFrom:
+                secretKeyRef: {name: librechat-secrets, key: OPENID_SESSION_SECRET}
+            - name: LITELLM_API_KEY
+              valueFrom:
+                secretKeyRef: {name: librechat-secrets, key: LITELLM_API_KEY}
+            - name: MCP_FETCH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: mcp-fetch-token, key: token}
+            - name: OPENID_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: discord-oidc-client, key: oidc-client-secret}
+          ports:
+            - name: http
+              containerPort: 3080
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /app/config
+              readOnly: true
+            - name: files
+              mountPath: /app/uploads
+              subPath: uploads
+            - name: logs
+              mountPath: /app/logs
+            - name: files
+              mountPath: /app/client/public/images
+              subPath: images
+            - name: pdf-guard
+              mountPath: /app/pdf-guard
+              readOnly: true
+            - name: branding
+              mountPath: /app/client/dist/index.html
+              subPath: index.html
+              readOnly: true
+            - name: branding
+              mountPath: /app/client/dist/manifest.webmanifest
+              subPath: manifest.webmanifest
+              readOnly: true
+        - name: upload-archiver
+          image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+          command: ["python3", "-I", "-c", "import sys; sys.path[:0] = ['/app', '/app/vendor.zip']; import server; server.main()"]
+          env:
+            - name: FILES_ROOT
+              value: /files
+            - name: ARCHIVE_ROOT
+              value: /archive
+            - name: AUDIT_DATABASE_URI
+              valueFrom:
+                secretKeyRef: {name: ai-chat-db-upload-writer, key: uri}
+            - name: MONGO_ARCHIVER_URI
+              valueFrom:
+                secretKeyRef: {name: mongodb-archiver, key: uri}
+            - name: VALKEY_HOST
+              value: valkey.ai-chat.svc
+            - name: VALKEY_PORT
+              value: "6379"
+            - name: VALKEY_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: valkey-auth, key: password}
+            - name: USER_ARCHIVE_QUOTA_BYTES
+              value: "209715200"
+            - name: TEAM_ARCHIVE_QUOTA_BYTES
+              value: "629145600"
+            - name: USAGE_WARN_RATIO
+              value: "0.70"
+            - name: USAGE_CRIT_RATIO
+              value: "0.85"
+            - name: USAGE_STOP_RATIO
+              value: "0.95"
+            - name: HEALTH_PORT
+              value: "8090"
+            - name: MIN_FREE_BYTES
+              value: "1073741824"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          ports:
+            - name: archiver-http
+              containerPort: 8090
+          readinessProbe:
+            httpGet: {path: /readyz, port: archiver-http}
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /livez, port: archiver-http}
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: archiver-app, mountPath: /app, readOnly: true}
+            - {name: files, mountPath: /files, readOnly: true}
+            - {name: upload-archive, mountPath: /archive}
+      volumes:
+        - name: pdf-guard
+          configMap:
+            name: librechat-pdf-guard
+        - name: branding
+          configMap:
+            name: librechat-branding
+        - name: archiver-app
+          configMap:
+            name: upload-archiver-app
+        - name: upload-archive
+          persistentVolumeClaim:
+            claimName: librechat-upload-archive
+        - name: config
+          configMap:
+            name: librechat-config
+        - name: files
+          persistentVolumeClaim:
+            claimName: librechat-files
+        - name: logs
+          emptyDir: {sizeLimit: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: librechat
+  namespace: ai-chat
+spec:
+  selector:
+    app.kubernetes.io/name: librechat
+  ports:
+    - name: http
+      port: 3080
+      targetPort: http
+    - name: archiver-http
+      port: 8090
+      targetPort: archiver-http
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: litellm-bootstrap
+  namespace: ai-chat
+spec:
+  suspend: true
+  schedule: "0 0 1 1 *"
+  jobTemplate:
+    spec:
+      backoffLimit: 20
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: litellm-bootstrap
+            app.kubernetes.io/part-of: ai-chat
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: bootstrap
+              image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+              command: ["python3", "-I", "/app/bootstrap.py"]
+              env:
+                - name: LITELLM_MASTER_KEY
+                  valueFrom:
+                    secretKeyRef: {name: litellm-master-key, key: master-key}
+                - name: LITELLM_API_KEY
+                  valueFrom:
+                    secretKeyRef: {name: librechat-secrets, key: LITELLM_API_KEY}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - {name: app, mountPath: /app, readOnly: true}
+          volumes:
+            - name: app
+              configMap:
+                name: litellm-bootstrap

@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - 85-public.yaml
+  # dev 専用。検証用 Pod からの接続を許可する
+  - 91-test-access.yaml
+configMapGenerator:
+  - name: discord-team-roles
+    namespace: ai-chat
+    files:
+      - teams.json=discord-team-roles.json
+    options:
+      annotations: {argocd.argoproj.io/sync-wave: "-15"}
+patches:
+  - target: {kind: "(CiliumNetworkPolicy|Certificate)", name: "ai-chat-public|acme-http-solver|test-access-.*"}
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-wave: "-15"}}

@@ -1,6 +1,7 @@
 resources:
   - ../../base
   - ./resources/ictsc-audience.yaml
+  - ./resources/ai-chat.yaml
   - ../../base/apps/ictsc-audience/dashboard
   - ../../base/infra/plugin-barman-cloud
   - ../../base/infra/external-secrets
@@ -18,6 +19,8 @@ resources:
   - ./resources/cluster-issuer.yaml
   - ./resources/storageclass-nfs.yaml
   - ./resources/storageclass-longhorn-single-replica.yaml
+  - ./resources/storageclass-longhorn-retain.yaml
+  - ./resources/storageclass-longhorn-single-replica-retain.yaml
   - ./resources/alertmanager-discord.yaml
   - ./resources/rbac-oidc.yaml
   - ./resources/httproutes.yaml
@@ -68,6 +71,13 @@ patches:
         value:
           - name: Environment
             value: dev
+  - target: {kind: Application, name: ai-chat}
+    patch: |-
+      - op: add
+        path: /spec/info/-
+        value:
+          name: Sync
+          value: 画面の Sync を押さない。段階のコミットを指定して担当者が同期する（apps/ai-chat/README.md）
   - target: {kind: Application, name: cilium}
     patch: |-
       - op: add

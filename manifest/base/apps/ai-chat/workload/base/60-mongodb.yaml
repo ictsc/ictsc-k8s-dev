@@ -1,0 +1,236 @@
+# CronJob は実行しないひな形。libera の ops/code-configmaps.sh run-job が Job を作る。
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mongodb-auth
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: mongodb-auth
+    creationPolicy: Owner
+    template:
+      mergePolicy: Merge
+      data:
+        MONGO_URI: 'mongodb://librechat:{{ .app_password }}@mongodb-0.mongodb.ai-chat.svc:27017/LibreChat?authSource=LibreChat'
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: alnum-48
+      rewrite:
+        - regexp:
+            source: password
+            target: root_password
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: alnum-48
+      rewrite:
+        - regexp:
+            source: password
+            target: app_password
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  serviceName: mongodb
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mongodb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mongodb
+        app.kubernetes.io/part-of: ai-chat
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mongodb
+          image: docker.io/library/mongo:8.0.38@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
+          args: ["--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              value: root
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-auth
+                  key: root_password
+            - name: MONGO_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-auth
+                  key: app_password
+          ports:
+            - name: mongodb
+              containerPort: 27017
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            periodSeconds: 30
+            timeoutSeconds: 15
+          livenessProbe:
+            tcpSocket:
+              port: mongodb
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+            initialDelaySeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1536Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+            - name: configdb
+              mountPath: /data/configdb
+            - name: tmp
+              mountPath: /tmp
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: configdb
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: init
+          configMap:
+            name: mongodb-init
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: longhorn-single-replica-retain
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  namespace: ai-chat
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: mongodb
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: mongodb
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mongodb-archiver
+  namespace: ai-chat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: mongodb-archiver
+    creationPolicy: Owner
+    template:
+      mergePolicy: Merge
+      data:
+        uri: 'mongodb://upload_archiver:{{ .password }}@mongodb-0.mongodb.ai-chat.svc:27017/LibreChat?authSource=LibreChat'
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: alnum-48
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mongodb-users
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/name: mongodb-users
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  suspend: true
+  schedule: "0 0 1 1 *"
+  jobTemplate:
+    spec:
+      backoffLimit: 20
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: mongodb-users
+            app.kubernetes.io/part-of: ai-chat
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: mongosh
+              image: docker.io/library/mongo:8.0.38@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
+              command: ["sh", "-c"]
+              args:
+                - exec mongosh --quiet "mongodb://root:${ROOT_PASSWORD}@mongodb-0.mongodb.ai-chat.svc:27017/admin?authSource=admin" --file /scripts/users.js
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: mongodb-auth, key: root_password}
+                - name: APP_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: mongodb-auth, key: app_password}
+                - name: ARCHIVER_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: mongodb-archiver, key: password}
+                - name: BACKUP_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: mongodb-backup, key: password, optional: true}
+              resources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: scripts
+              configMap:
+                name: mongodb-users
+            - name: tmp
+              emptyDir: {sizeLimit: 64Mi}

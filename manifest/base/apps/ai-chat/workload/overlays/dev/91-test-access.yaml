@@ -1,0 +1,55 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: test-access-litellm
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels: {app.kubernetes.io/name: litellm}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app.kubernetes.io/name: ai-chat-test}
+      toPorts:
+        - ports: [{port: "4000", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: test-access-mcp-fetch
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels: {app.kubernetes.io/name: mcp-fetch}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app.kubernetes.io/name: ai-chat-test}
+      toPorts:
+        - ports: [{port: "8000", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: test-access-librechat
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels: {app.kubernetes.io/name: librechat}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app.kubernetes.io/name: ai-chat-test}
+      toPorts:
+        - ports: [{port: "3080", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: test-access-discord-oidc
+  namespace: ai-chat
+spec:
+  endpointSelector:
+    matchLabels: {app.kubernetes.io/name: discord-oidc}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app.kubernetes.io/name: ai-chat-test}
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
