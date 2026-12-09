@@ -88,6 +88,9 @@ patches:
       - op: replace
         path: /spec/source/path
         value: manifest/base/apps/ai-chat/workload/overlays/prod
+      - op: add
+        path: /spec/info/0
+        value: {name: Environment, value: prod}
   - target: {kind: Application, name: external-secrets}
     patch: |-
       - op: test

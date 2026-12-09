@@ -127,6 +127,7 @@ class AiChatManifests(unittest.TestCase):
             self.assertNotIn('finalizers', app['metadata'])
             self.assertEqual(app['spec']['syncPolicy']['syncOptions'], ['ServerSideApply=true', 'FailOnSharedResource=true'])
             self.assertIn('Sync', [item['name'] for item in app['spec']['info']])
+            self.assertIn({'name': 'Environment', 'value': env}, app['spec']['info'])
             self.assertEqual(app['spec']['source']['path'], f'manifest/base/apps/ai-chat/workload/overlays/{env}')
             self.assertIn(('AppProject', 'ai-chat'), rendered)
 
@@ -138,6 +139,16 @@ class AiChatManifests(unittest.TestCase):
         self.assertIn(['163.43.86.192/27'], [rule.get('toCIDR') for rule in policy['spec']['egress']])
         self.assertEqual([d['metadata']['name'] for d in self.prod
                           if d['kind'] == 'ExternalSecret' and 'secretStoreRef' in d['spec']], [])
+
+    def test_librechat_and_discord_oidc_agree_on_hosts(self):
+        for docs, client, issuer in ((self.dev, 'https://ai-chat.k8s-dev.ictsc.net', 'https://ai-chat-auth.k8s-dev.ictsc.net'),
+                                     (self.prod, 'https://libera.k8s.ictsc.net', 'https://libera-auth.k8s.ictsc.net')):
+            env = next(d for d in docs if d['kind'] == 'ConfigMap' and d['metadata']['name'].startswith('librechat-env'))['data']
+            oidc = next(d for d in docs if d['kind'] == 'Deployment' and d['metadata']['name'] == 'discord-oidc')
+            oidc_env = {e['name']: e.get('value') for c in oidc['spec']['template']['spec']['containers'] for e in c.get('env', [])}
+            self.assertEqual((env['DOMAIN_CLIENT'], env['DOMAIN_SERVER'], env['OPENID_ISSUER']), (client, client, issuer))
+            self.assertEqual(oidc_env['OIDC_ISSUER'], issuer)
+            self.assertEqual(oidc_env['OIDC_REDIRECT_URIS'], f'{client}/oauth/openid/callback')
 
 if __name__ == '__main__':
     unittest.main()
