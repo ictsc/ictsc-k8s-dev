@@ -11,6 +11,20 @@ commonAnnotations:
   argocd.argoproj.io/sync-wave: "0"
 
 patches:
+  # ai-chat の ListenerSet を受け付ける。Namespace のラベルで選ぶ
+  - patch: |-
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+      metadata:
+        name: external
+        namespace: gateway
+      spec:
+        allowedListeners:
+          namespaces:
+            from: Selector
+            selector:
+              matchLabels:
+                gateway-access: "true"
   - patch: |-
       $patch: delete
       apiVersion: gateway.networking.k8s.io/v1

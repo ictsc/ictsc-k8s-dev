@@ -1,7 +1,6 @@
 resources:
   - ../../base
   - ./resources/ictsc-audience.yaml
-  - ./resources/ai-chat.yaml
   - ../../base/apps/ictsc-audience/dashboard
   - ../../base/infra/plugin-barman-cloud
   - ../../base/infra/external-secrets

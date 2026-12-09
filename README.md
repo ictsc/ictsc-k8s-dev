@@ -877,7 +877,8 @@ dev では External Secrets Operator (ESO) の Webhook Provider を使う。
 `charts/sakura-secrets` が ExternalSecret を生成し、共有 ClusterSecretStore を参照する。
 アプリ側は `manifest/base/apps/regalia/secrets/dev.yaml` に対応だけを書く。
 CSI ドライバや Pod のボリュームは不要。
-prod は既存のダミー定義のままで、この移行の対象外。
+prod は既存のダミー定義のままで、この移行の対象外。prod の ESO は ai-chat の Password generator のためだけに入れていて、
+ClusterSecretStore は作らない。
 
 ```yaml
 secrets:

@@ -29,6 +29,11 @@ configMapGenerator:
     namespace: ai-chat
     envs:
       - librechat/env
+  # 二次予選の Discord サーバーのチームロール（dev と prod で同じ。ScoreServer の discord.env と揃える）
+  - name: discord-team-roles
+    namespace: ai-chat
+    files:
+      - teams.json=discord-team-roles.json
 
 patches:
   # 同期の順序。PVC は使う workload と同じ wave に置く（WaitForFirstConsumer のため）。
