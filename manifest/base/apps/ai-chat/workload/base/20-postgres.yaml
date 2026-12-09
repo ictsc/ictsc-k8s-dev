@@ -38,6 +38,8 @@ spec:
       - name: llm_writer
         ensure: present
         login: true
+        inRoles:
+          - pg_read_all_stats
         passwordSecret: {name: ai-chat-db-llm-writer}
       - name: upload_writer
         ensure: present

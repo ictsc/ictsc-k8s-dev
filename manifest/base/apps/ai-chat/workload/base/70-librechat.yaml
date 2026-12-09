@@ -99,6 +99,10 @@ spec:
       labels:
         app.kubernetes.io/name: librechat
         app.kubernetes.io/part-of: ai-chat
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8090"
+        prometheus.io/path: "/metrics"
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -215,6 +219,23 @@ spec:
             - name: MONGO_ARCHIVER_URI
               valueFrom:
                 secretKeyRef: {name: mongodb-archiver, key: uri}
+            - name: VALKEY_HOST
+              value: valkey.ai-chat.svc
+            - name: VALKEY_PORT
+              value: "6379"
+            - name: VALKEY_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: valkey-auth, key: password}
+            - name: USER_ARCHIVE_QUOTA_BYTES
+              value: "209715200"
+            - name: TEAM_ARCHIVE_QUOTA_BYTES
+              value: "629145600"
+            - name: USAGE_WARN_RATIO
+              value: "0.70"
+            - name: USAGE_CRIT_RATIO
+              value: "0.85"
+            - name: USAGE_STOP_RATIO
+              value: "0.95"
             - name: HEALTH_PORT
               value: "8090"
             - name: MIN_FREE_BYTES
@@ -224,14 +245,14 @@ spec:
             - name: PYTHONUNBUFFERED
               value: "1"
           ports:
-            - name: archiver-health
+            - name: archiver-http
               containerPort: 8090
           readinessProbe:
-            httpGet: {path: /readyz, port: archiver-health}
+            httpGet: {path: /readyz, port: archiver-http}
             periodSeconds: 10
             failureThreshold: 3
           livenessProbe:
-            httpGet: {path: /livez, port: archiver-health}
+            httpGet: {path: /livez, port: archiver-http}
             periodSeconds: 30
             failureThreshold: 3
           resources:
@@ -280,6 +301,9 @@ spec:
     - name: http
       port: 3080
       targetPort: http
+    - name: archiver-http
+      port: 8090
+      targetPort: archiver-http
 ---
 apiVersion: batch/v1
 kind: CronJob

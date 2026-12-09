@@ -119,6 +119,17 @@ spec:
             - name: AUDIT_DATABASE_URI
               valueFrom:
                 secretKeyRef: {name: ai-chat-db-auth-writer, key: uri}
+            - name: VALKEY_HOST
+              value: valkey.ai-chat.svc
+            - name: VALKEY_PORT
+              value: "6379"
+            - name: VALKEY_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: valkey-auth, key: password}
+            - name: VALKEY_QUEUE_MAX
+              value: "256"
+            - name: VALKEY_TEAM_TTL
+              value: "43200"
             - name: PORT
               value: "8080"
             - name: PYTHONDONTWRITEBYTECODE
@@ -200,6 +211,13 @@ spec:
       toPorts:
         - ports:
             - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: valkey
+      toPorts:
+        - ports:
+            - port: "6379"
               protocol: TCP
     - toFQDNs:
         - matchName: discord.com

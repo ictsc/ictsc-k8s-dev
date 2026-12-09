@@ -82,6 +82,26 @@ spec:
               value: "67108864"
             - name: ICTSC_GLOBAL_BYTES_PER_DAY
               value: "4294967296"
+            - name: ICTSC_GLOBAL_THROTTLE_WARN_RATIO
+              value: "0.8"
+            - name: ICTSC_GLOBAL_THROTTLE_CRIT_RATIO
+              value: "0.9"
+            - name: ICTSC_USER_AUDIT_BYTES
+              value: "1073741824"
+            - name: ICTSC_TEAM_AUDIT_BYTES
+              value: "3221225472"
+            - name: ICTSC_AUDIT_DB_LIMIT_BYTES
+              value: "4294967296"
+            - name: ICTSC_PG_PVC_HEADROOM_FACTOR
+              value: "1.10"
+            - name: ICTSC_PG_WAL_RESERVE_BYTES
+              value: "536870912"
+            - name: ICTSC_AUDIT_DB_WARN_RATIO
+              value: "0.70"
+            - name: ICTSC_AUDIT_DB_CRIT_RATIO
+              value: "0.85"
+            - name: ICTSC_AUDIT_DB_SIZE_TTL
+              value: "60"
             - name: PYTHONPATH
               value: /app/config
             - name: ICTSC_AUDIT_DATABASE_URI
