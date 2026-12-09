@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: ai-chat-storage
+  namespace: ai-chat
+  labels:
+    app.kubernetes.io/part-of: ai-chat
+spec:
+  hard:
+    requests.storage: 17Gi
+    persistentvolumeclaims: "5"

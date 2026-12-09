@@ -127,7 +127,7 @@ spec:
         name: data
       spec:
         accessModes: [ReadWriteOnce]
-        storageClassName: nfs
+        storageClassName: longhorn-single-replica-retain
         resources:
           requests:
             storage: 2Gi
@@ -208,6 +208,9 @@ spec:
                 - name: ROOT_PASSWORD
                   valueFrom:
                     secretKeyRef: {name: mongodb-auth, key: root_password}
+                - name: APP_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: mongodb-auth, key: app_password}
                 - name: ARCHIVER_PASSWORD
                   valueFrom:
                     secretKeyRef: {name: mongodb-archiver, key: password}

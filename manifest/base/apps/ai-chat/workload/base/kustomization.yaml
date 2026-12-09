@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - 00-namespace.yaml
+  - 05-resource-quota.yaml
   - 10-secrets.yaml
   - 20-postgres.yaml
   - 30-valkey.yaml
@@ -35,7 +36,7 @@ patches:
       apiVersion: v1
       kind: Namespace
       metadata: {name: any, annotations: {argocd.argoproj.io/sync-wave: "-20"}}
-  - target: {kind: "(NetworkPolicy|CiliumNetworkPolicy|ExternalSecret|Password|ConfigMap|Service|Issuer|Certificate)"}
+  - target: {kind: "(ResourceQuota|NetworkPolicy|CiliumNetworkPolicy|ExternalSecret|Password|ConfigMap|Service|Issuer|Certificate)"}
     patch: |-
       apiVersion: v1
       kind: Any
