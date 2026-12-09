@@ -110,9 +110,9 @@ spec:
               valueFrom:
                 secretKeyRef: {name: discord-app, key: client-secret}
             - name: DISCORD_GUILD_ID
-              value: "1543123371695411240"
+              value: "1577539382787706970"
             - name: DISCORD_STAFF_ROLE_IDS
-              value: "1547264644832563280"
+              value: "1577545776387592355"
             - name: DISCORD_TEAM_ROLES
               valueFrom:
                 configMapKeyRef: {name: discord-team-roles, key: teams.json}
