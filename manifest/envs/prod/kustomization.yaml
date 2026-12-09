@@ -3,6 +3,9 @@ resources:
   - ./resources/ictsc-audience.yaml
   - ../../base/apps/ictsc-audience/dashboard
   - ../../base/infra/plugin-barman-cloud
+  # ai-chat の Password generator のため。prod は Secret Manager を使わないので ClusterSecretStore は作らない。
+  # ai-chat を入れた後は外さない（CRD が消えると、ai-chat の生成した Secret も消える）
+  - ../../base/infra/external-secrets
   - ./resources/postgres-backup-alerts.yaml
   - ./edge-application.yaml
   - ./resources/storageclass-nfs.yaml
@@ -80,6 +83,13 @@ patches:
       - op: replace
         path: /spec/source/path
         value: manifest/base/apps/regalia/workload/overlays/openapi-prod
+  - target: {kind: Application, name: external-secrets}
+    patch: |-
+      - op: test
+        path: /spec/sources/1/path
+        value: manifest/base/infra/external-secrets/resources
+      - op: remove
+        path: /spec/sources/1/path
   - target: {kind: Application, name: regalia-postgres}
     patch: |-
       - op: add
