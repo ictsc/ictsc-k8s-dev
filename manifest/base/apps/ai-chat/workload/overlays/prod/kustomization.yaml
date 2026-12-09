@@ -1,0 +1,55 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# prod。base は dev のホスト名を持つので、ここで prod のホスト名に変える（tests/test_ai_chat_manifests.py が残りを検査する）
+resources:
+  - ../../base
+  - 85-public.yaml
+configMapGenerator:
+  - name: librechat-env
+    namespace: ai-chat
+    behavior: merge
+    literals:
+      - DOMAIN_CLIENT=https://libera.k8s.ictsc.net
+      - DOMAIN_SERVER=https://libera.k8s.ictsc.net
+      - OPENID_ISSUER=https://libera-auth.k8s.ictsc.net
+patches:
+  - target: {kind: "(CiliumNetworkPolicy|Certificate)", name: "ai-chat-public|acme-http-solver"}
+    patch: |-
+      apiVersion: v1
+      kind: Any
+      metadata: {name: any, annotations: {argocd.argoproj.io/sync-wave: "-15"}}
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: discord-oidc, namespace: ai-chat}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: discord-oidc
+                env:
+                  - {name: OIDC_ISSUER, value: https://libera-auth.k8s.ictsc.net}
+                  - {name: OIDC_REDIRECT_URIS, value: https://libera.k8s.ictsc.net/oauth/openid/callback}
+  # LibreChat がログインの公開 URL（prod の Gateway）に出る許可
+  - target: {kind: CiliumNetworkPolicy, name: librechat}
+    patch: |-
+      - op: test
+        path: /spec/egress/5/toCIDR
+        value: [27.133.146.96/27]
+      - op: replace
+        path: /spec/egress/5/toCIDR
+        value: [163.43.86.192/27]
+      - op: replace
+        path: /spec/egress/5/toPorts/0/rules/http/0/host
+        value: libera-auth.k8s.ictsc.net
+  # prod は Secret Manager を使わない。この 2 つは展開の手順で既存の Secret から写す（libera の docs/ai-chat-prod.md）
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata: {name: discord-app, namespace: ai-chat}
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata: {name: sakura-ai-engine, namespace: ai-chat}

@@ -75,7 +75,9 @@ def is_inline_code(command):
 class AiChatManifests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.workload = render('manifest/base/apps/ai-chat/workload/overlays/dev')
+        cls.dev = render('manifest/base/apps/ai-chat/workload/overlays/dev')
+        cls.prod = render('manifest/base/apps/ai-chat/workload/overlays/prod')
+        cls.workload = cls.dev + cls.prod
         # The rendered tree misses components that are not enabled yet and manual manifests.
         files = [*APP.rglob('*.yaml'), *(ROOT / 'manifest/envs/dev/manual/ai-chat').glob('*.yaml')]
         cls.every_document = cls.workload + [
@@ -112,21 +114,30 @@ class AiChatManifests(unittest.TestCase):
                 self.assertIn('Prune=false', options, f"{doc['kind']}/{doc['metadata']['name']}")
 
     def test_jobs_only_run_when_requested(self):
-        self.assertEqual([d['metadata']['name'] for d in self.workload if d['kind'] == 'Job'], [])
-        suspended = {d['metadata']['name'] for d in self.workload if d['kind'] == 'CronJob' and d['spec']['suspend']}
-        self.assertEqual(suspended, {'audit-schema', 'mongodb-users', 'litellm-bootstrap'})
+        for workload in (self.dev, self.prod):
+            self.assertEqual([d['metadata']['name'] for d in workload if d['kind'] == 'Job'], [])
+            suspended = {d['metadata']['name'] for d in workload if d['kind'] == 'CronJob' and d['spec']['suspend']}
+            self.assertEqual(suspended, {'audit-schema', 'mongodb-users', 'litellm-bootstrap'})
 
-    def test_application_is_dev_only_and_manual(self):
-        dev = {(d['kind'], d['metadata']['name']): d for d in render('manifest/envs/dev')}
-        app = dev[('Application', 'ai-chat')]
-        self.assertNotIn('automated', app['spec']['syncPolicy'])
-        self.assertNotIn('finalizers', app['metadata'])
-        self.assertEqual(app['spec']['syncPolicy']['syncOptions'], ['ServerSideApply=true', 'FailOnSharedResource=true'])
-        self.assertIn('Sync', [item['name'] for item in app['spec']['info']])
-        self.assertIn(('AppProject', 'ai-chat'), dev)
-        prod = [d['metadata'] for d in render('manifest/envs/prod')]
-        self.assertEqual([m['name'] for m in prod if 'ai-chat' in (m['name'], m.get('namespace'))], [])
+    def test_applications_are_manual(self):
+        for env in ('dev', 'prod'):
+            rendered = {(d['kind'], d['metadata']['name']): d for d in render(f'manifest/envs/{env}')}
+            app = rendered[('Application', 'ai-chat')]
+            self.assertNotIn('automated', app['spec']['syncPolicy'])
+            self.assertNotIn('finalizers', app['metadata'])
+            self.assertEqual(app['spec']['syncPolicy']['syncOptions'], ['ServerSideApply=true', 'FailOnSharedResource=true'])
+            self.assertIn('Sync', [item['name'] for item in app['spec']['info']])
+            self.assertEqual(app['spec']['source']['path'], f'manifest/base/apps/ai-chat/workload/overlays/{env}')
+            self.assertIn(('AppProject', 'ai-chat'), rendered)
 
+    def test_prod_uses_prod_hosts_and_no_secret_manager(self):
+        # mcp-fetch blocks both clusters' public ranges on purpose, so only the dev host names are searched for.
+        self.assertNotIn('k8s-dev.ictsc.net', yaml.safe_dump_all(self.prod))
+        self.assertNotIn('k8s.ictsc.net', yaml.safe_dump_all(self.dev))
+        policy = next(d for d in self.prod if d['kind'] == 'CiliumNetworkPolicy' and d['metadata']['name'] == 'librechat')
+        self.assertIn(['163.43.86.192/27'], [rule.get('toCIDR') for rule in policy['spec']['egress']])
+        self.assertEqual([d['metadata']['name'] for d in self.prod
+                          if d['kind'] == 'ExternalSecret' and 'secretStoreRef' in d['spec']], [])
 
 if __name__ == '__main__':
     unittest.main()

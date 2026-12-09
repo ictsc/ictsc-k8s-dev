@@ -5,13 +5,6 @@ resources:
   - 85-public.yaml
   # dev 専用。検証用 Pod からの接続を許可する
   - 91-test-access.yaml
-configMapGenerator:
-  - name: discord-team-roles
-    namespace: ai-chat
-    files:
-      - teams.json=discord-team-roles.json
-    options:
-      annotations: {argocd.argoproj.io/sync-wave: "-15"}
 patches:
   - target: {kind: "(CiliumNetworkPolicy|Certificate)", name: "ai-chat-public|acme-http-solver|test-access-.*"}
     patch: |-

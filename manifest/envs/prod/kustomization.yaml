@@ -83,6 +83,11 @@ patches:
       - op: replace
         path: /spec/source/path
         value: manifest/base/apps/regalia/workload/overlays/openapi-prod
+  - target: {kind: Application, name: ai-chat}
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: manifest/base/apps/ai-chat/workload/overlays/prod
   - target: {kind: Application, name: external-secrets}
     patch: |-
       - op: test
