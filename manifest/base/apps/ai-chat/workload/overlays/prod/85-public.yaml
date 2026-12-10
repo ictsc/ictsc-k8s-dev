@@ -10,7 +10,7 @@ spec:
     kind: ClusterIssuer
   dnsNames:
     - libera.k8s.ictsc.net
-    - libera-auth.k8s.ictsc.net
+    - ai-chat-auth.k8s.ictsc.net
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: ListenerSet
@@ -34,7 +34,7 @@ spec:
         namespaces:
           from: Same
     - name: https-auth
-      hostname: libera-auth.k8s.ictsc.net
+      hostname: ai-chat-auth.k8s.ictsc.net
       protocol: HTTPS
       port: 443
       tls:
@@ -78,7 +78,7 @@ spec:
   parentRefs:
     - {group: gateway.networking.k8s.io, kind: ListenerSet, name: ai-chat, sectionName: https-auth}
   hostnames:
-    - libera-auth.k8s.ictsc.net
+    - ai-chat-auth.k8s.ictsc.net
   rules:
     - backendRefs:
         - {name: discord-oidc, port: 8080}
@@ -95,7 +95,7 @@ spec:
     - {name: external, namespace: gateway, sectionName: http}
   hostnames:
     - libera.k8s.ictsc.net
-    - libera-auth.k8s.ictsc.net
+    - ai-chat-auth.k8s.ictsc.net
   rules:
     - filters:
         - type: RequestRedirect

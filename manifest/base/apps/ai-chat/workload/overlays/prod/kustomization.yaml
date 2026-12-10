@@ -11,7 +11,7 @@ configMapGenerator:
     literals:
       - DOMAIN_CLIENT=https://libera.k8s.ictsc.net
       - DOMAIN_SERVER=https://libera.k8s.ictsc.net
-      - OPENID_ISSUER=https://libera-auth.k8s.ictsc.net
+      - OPENID_ISSUER=https://ai-chat-auth.k8s.ictsc.net
 patches:
   # dev のプレビュー用のラベル（Gateway の allowedListeners と掃除の対象）は prod では使わない。将来の掃除の対象に入らないよう外す
   - target: {kind: Namespace, name: ai-chat}
@@ -35,7 +35,7 @@ patches:
             containers:
               - name: discord-oidc
                 env:
-                  - {name: OIDC_ISSUER, value: https://libera-auth.k8s.ictsc.net}
+                  - {name: OIDC_ISSUER, value: https://ai-chat-auth.k8s.ictsc.net}
                   - {name: OIDC_REDIRECT_URIS, value: https://libera.k8s.ictsc.net/oauth/openid/callback}
   # LibreChat がログインの公開 URL（prod の Gateway）に出る許可
   - target: {kind: CiliumNetworkPolicy, name: librechat}
@@ -48,7 +48,7 @@ patches:
         value: [163.43.86.192/27]
       - op: replace
         path: /spec/egress/5/toPorts/0/rules/http/0/host
-        value: libera-auth.k8s.ictsc.net
+        value: ai-chat-auth.k8s.ictsc.net
   # prod は Secret Manager を使わない。この 2 つは展開の手順で既存の Secret から写す（libera の docs/ai-chat-prod.md）
   - patch: |-
       $patch: delete

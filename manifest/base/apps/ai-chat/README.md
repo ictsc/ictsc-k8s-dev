@@ -6,7 +6,7 @@
 | 環境 | チャット | ログイン（OIDC の発行元） |
 | --- | --- | --- |
 | dev | https://ai-chat.k8s-dev.ictsc.net | https://ai-chat-auth.k8s-dev.ictsc.net |
-| prod | https://libera.k8s.ictsc.net | https://libera-auth.k8s.ictsc.net |
+| prod | https://libera.k8s.ictsc.net | https://ai-chat-auth.k8s.ictsc.net |
 
 Namespace と Application の名前は、どちらの環境も `ai-chat`。
 

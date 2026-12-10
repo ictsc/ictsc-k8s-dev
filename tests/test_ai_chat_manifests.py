@@ -144,7 +144,7 @@ class AiChatManifests(unittest.TestCase):
 
     def test_librechat_and_discord_oidc_agree_on_hosts(self):
         for docs, client, issuer in ((self.dev, 'https://ai-chat.k8s-dev.ictsc.net', 'https://ai-chat-auth.k8s-dev.ictsc.net'),
-                                     (self.prod, 'https://libera.k8s.ictsc.net', 'https://libera-auth.k8s.ictsc.net')):
+                                     (self.prod, 'https://libera.k8s.ictsc.net', 'https://ai-chat-auth.k8s.ictsc.net')):
             env = next(d for d in docs if d['kind'] == 'ConfigMap' and d['metadata']['name'].startswith('librechat-env'))['data']
             oidc = next(d for d in docs if d['kind'] == 'Deployment' and d['metadata']['name'] == 'discord-oidc')
             oidc_env = {e['name']: e.get('value') for c in oidc['spec']['template']['spec']['containers'] for e in c.get('env', [])}
