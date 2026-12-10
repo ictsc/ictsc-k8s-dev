@@ -1,5 +1,5 @@
-# ai-chat（dev だけ）。自動同期しない。段階ごとのコミットを指定して手動で Sync する
-# （manifest/base/apps/ai-chat/README.md）。finalizer を付けないので、Application を消しても資源は残る。
+# ai-chat。自動同期しない。コミットを指定して担当者が手動で Sync する（manifest/base/apps/ai-chat/README.md）。
+# finalizer を付けないので、Application を消しても資源は残る。prod は envs/prod で path を overlays/prod に変える。
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -27,6 +27,9 @@ metadata:
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: ai-chat
+  info:
+    - name: Sync
+      value: 画面の Sync を押さない。コミットを指定して担当者が同期する（apps/ai-chat/README.md）
   source:
     repoURL: git@github.com:ictsc/ictsc-k8s-dev.git
     targetRevision: refs/heads/main

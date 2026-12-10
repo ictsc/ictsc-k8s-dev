@@ -18,3 +18,4 @@ resources:
   - ./apps/regalia/valkey/application.yaml
   - ./apps/regalia/application.yaml
   - ./apps/regalia/image-updater.yaml
+  - ./apps/ai-chat/application.yaml
