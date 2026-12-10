@@ -13,6 +13,13 @@ configMapGenerator:
       - DOMAIN_SERVER=https://libera.k8s.ictsc.net
       - OPENID_ISSUER=https://libera-auth.k8s.ictsc.net
 patches:
+  # dev のプレビュー用のラベル（Gateway の allowedListeners と掃除の対象）は prod では使わない。将来の掃除の対象に入らないよう外す
+  - target: {kind: Namespace, name: ai-chat}
+    patch: |-
+      - op: remove
+        path: /metadata/labels/app.kubernetes.io~1part-of
+      - op: remove
+        path: /metadata/labels/gateway-access
   - target: {kind: "(CiliumNetworkPolicy|Certificate)", name: "ai-chat-public|acme-http-solver"}
     patch: |-
       apiVersion: v1

@@ -139,6 +139,8 @@ class AiChatManifests(unittest.TestCase):
         self.assertIn(['163.43.86.192/27'], [rule.get('toCIDR') for rule in policy['spec']['egress']])
         self.assertEqual([d['metadata']['name'] for d in self.prod
                           if d['kind'] == 'ExternalSecret' and 'secretStoreRef' in d['spec']], [])
+        namespace = next(d for d in self.prod if d['kind'] == 'Namespace')
+        self.assertFalse({'app.kubernetes.io/part-of', 'gateway-access'} & set(namespace['metadata']['labels']))
 
     def test_librechat_and_discord_oidc_agree_on_hosts(self):
         for docs, client, issuer in ((self.dev, 'https://ai-chat.k8s-dev.ictsc.net', 'https://ai-chat-auth.k8s-dev.ictsc.net'),
