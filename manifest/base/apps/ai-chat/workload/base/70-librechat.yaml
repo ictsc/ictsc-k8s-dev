@@ -205,6 +205,26 @@ spec:
               mountPath: /app/client/dist/manifest.webmanifest
               subPath: manifest.webmanifest
               readOnly: true
+            - name: branding
+              mountPath: /app/client/dist/assets/libera-favicon-16x16.png
+              subPath: libera-favicon-16x16.png
+              readOnly: true
+            - name: branding
+              mountPath: /app/client/dist/assets/libera-favicon-32x32.png
+              subPath: libera-favicon-32x32.png
+              readOnly: true
+            - name: branding
+              mountPath: /app/client/dist/assets/libera-apple-touch-icon-180x180.png
+              subPath: libera-apple-touch-icon-180x180.png
+              readOnly: true
+            - name: branding
+              mountPath: /app/client/dist/assets/libera-icon-192x192.png
+              subPath: libera-icon-192x192.png
+              readOnly: true
+            - name: branding
+              mountPath: /app/client/dist/assets/libera-maskable-icon.png
+              subPath: libera-maskable-icon.png
+              readOnly: true
         - name: upload-archiver
           image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
           command: ["python3", "-I", "-c", "import sys; sys.path[:0] = ['/app', '/app/vendor.zip']; import server; server.main()"]
