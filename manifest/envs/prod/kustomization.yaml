@@ -3,6 +3,10 @@ resources:
   - ./resources/ictsc-audience.yaml
   - ../../base/apps/ictsc-audience/dashboard
   - ../../base/infra/plugin-barman-cloud
+  # ai-chat の Password generator のため。prod は Secret Manager を使わないので ClusterSecretStore は作らない。
+  # 権限は Namespace ai-chat に絞る（values/external-secrets.yaml）。同期の前に Namespace ai-chat が要る。
+  # ai-chat を入れた後は外さない。外しても資源と CRD は消えない（finalizer なし、CRD は Delete=false）が、ESO が止まる
+  - ../../base/infra/external-secrets
   - ./resources/postgres-backup-alerts.yaml
   - ./edge-application.yaml
   - ./resources/storageclass-nfs.yaml
@@ -80,6 +84,22 @@ patches:
       - op: replace
         path: /spec/source/path
         value: manifest/base/apps/regalia/workload/overlays/openapi-prod
+  - target: {kind: Application, name: external-secrets}
+    patch: |-
+      - op: test
+        path: /spec/sources/1/path
+        value: manifest/base/infra/external-secrets/resources
+      - op: remove
+        path: /spec/sources/1/path
+      - op: add
+        path: /spec/sources/0/helm/valueFiles/-
+        value: $values/manifest/envs/prod/values/external-secrets.yaml
+      # root が prune しても ESO の資源を消さない（K-1 を revert したときも CRD と Secret が残る）
+      - op: test
+        path: /metadata/finalizers
+        value: [resources-finalizer.argocd.argoproj.io]
+      - op: remove
+        path: /metadata/finalizers
   - target: {kind: Application, name: regalia-postgres}
     patch: |-
       - op: add
