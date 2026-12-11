@@ -11,7 +11,7 @@ names = set()
 for team in data['teams']:
     role, code = team['discord_role']['id'], team['code']
     assert isinstance(role, str) and role.isdecimal(), 'Role IDs must be decimal strings'
-    assert 2 <= code <= 99 and code not in codes and role not in roles, 'Duplicate/invalid team mapping'
+    assert 1 <= code <= 99 and code not in codes and role not in roles, 'Duplicate/invalid team mapping'
     assert team['name'].replace('…', '...') == team['discord_role']['name'].replace('…', '...') and team['name'] not in names
     codes.add(code)
     names.add(team['name'])
