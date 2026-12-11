@@ -14,7 +14,7 @@
         "name": "SIGINT",
         "id": "1577625519548268665"
       },
-      "code": 4,
+      "code": 15,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -24,7 +24,7 @@
         "name": "にんにくチューブ",
         "id": "1577625497947471942"
       },
-      "code": 5,
+      "code": 2,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -34,7 +34,7 @@
         "name": "LEFTOA",
         "id": "1577625502200369163"
       },
-      "code": 6,
+      "code": 5,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -44,7 +44,7 @@
         "name": "ADSL",
         "id": "1577625541186560092"
       },
-      "code": 7,
+      "code": 30,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -54,7 +54,7 @@
         "name": "MICON",
         "id": "1577625520869478570"
       },
-      "code": 8,
+      "code": 16,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -64,7 +64,7 @@
         "name": "ふるこみっと２",
         "id": "1577625522127769630"
       },
-      "code": 9,
+      "code": 17,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -74,7 +74,7 @@
         "name": "KogCoder",
         "id": "1577625523763413053"
       },
-      "code": 10,
+      "code": 18,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -84,7 +84,7 @@
         "name": "ccuser",
         "id": "1577625542780518452"
       },
-      "code": 13,
+      "code": 31,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -94,7 +94,7 @@
         "name": "Convivial_net_A",
         "id": "1577625544718159994"
       },
-      "code": 17,
+      "code": 32,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -104,7 +104,7 @@
         "name": "Hello world",
         "id": "1577625549390745660"
       },
-      "code": 19,
+      "code": 34,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -114,7 +114,7 @@
         "name": "結束baud",
         "id": "1577625537168547912"
       },
-      "code": 20,
+      "code": 27,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -124,7 +124,7 @@
         "name": "302 Found",
         "id": "1577625506482749533"
       },
-      "code": 21,
+      "code": 8,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -134,7 +134,7 @@
         "name": "金魚鹿",
         "id": "1577625525172576507"
       },
-      "code": 22,
+      "code": 19,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -144,7 +144,7 @@
         "name": "季節畑",
         "id": "1577625526560890974"
       },
-      "code": 24,
+      "code": 20,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -154,7 +154,7 @@
         "name": "じしゃく",
         "id": "1577625516616187976"
       },
-      "code": 25,
+      "code": 13,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -164,7 +164,7 @@
         "name": "味処まるたか",
         "id": "1577625508475310212"
       },
-      "code": 26,
+      "code": 9,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -174,7 +174,7 @@
         "name": ":zipper_mouth:",
         "id": "1577625528653844675"
       },
-      "code": 27,
+      "code": 21,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -184,7 +184,7 @@
         "name": "REMIX",
         "id": "1577625510610083930"
       },
-      "code": 28,
+      "code": 10,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -194,7 +194,7 @@
         "name": "team-rat-2",
         "id": "1577625535889014795"
       },
-      "code": 29,
+      "code": 26,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -204,7 +204,7 @@
         "name": "あと58分で京都駅に着くよ",
         "id": "1577625503521837107"
       },
-      "code": 31,
+      "code": 6,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -214,7 +214,7 @@
         "name": "破壊王ブレイキング4",
         "id": "1577625496794173480"
       },
-      "code": 32,
+      "code": 1,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -224,7 +224,7 @@
         "name": "いいくるめ高専",
         "id": "1577625518243717150"
       },
-      "code": 33,
+      "code": 14,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -234,7 +234,7 @@
         "name": "こんぶ",
         "id": "1577625547758895174"
       },
-      "code": 34,
+      "code": 33,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -244,7 +244,7 @@
         "name": "P01TERGEIST",
         "id": "1577625529836769393"
       },
-      "code": 35,
+      "code": 22,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -254,7 +254,7 @@
         "name": "なんでもいいよ",
         "id": "1577625538451734568"
       },
-      "code": 36,
+      "code": 28,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -264,7 +264,7 @@
         "name": "ｲ左ｶﾛ貝大\\ (^o^) /",
         "id": "1577625499201577143"
       },
-      "code": 37,
+      "code": 3,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -274,7 +274,7 @@
         "name": "r13s",
         "id": "1577625531476615230"
       },
-      "code": 38,
+      "code": 23,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -284,7 +284,7 @@
         "name": "たかやま鯖審議会",
         "id": "1577625551055618238"
       },
-      "code": 39,
+      "code": 35,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -294,7 +294,7 @@
         "name": "大学会館前(仮)",
         "id": "1577625512149262337"
       },
-      "code": 41,
+      "code": 11,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -304,7 +304,7 @@
         "name": "traPPing…",
         "id": "1577625505148965065"
       },
-      "code": 42,
+      "code": 7,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -314,7 +314,7 @@
         "name": "こけハウス",
         "id": "1577625500547948576"
       },
-      "code": 43,
+      "code": 4,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -324,7 +324,7 @@
         "name": "千葉工大で、何を始めるつもりなのか。",
         "id": "1577625534727454810"
       },
-      "code": 44,
+      "code": 25,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -334,7 +334,7 @@
         "name": "AI Sloper Pro MAX",
         "id": "1577625533141749851"
       },
-      "code": 45,
+      "code": 24,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -344,7 +344,7 @@
         "name": "猫は神",
         "id": "1577625539538190400"
       },
-      "code": 46,
+      "code": 29,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
@@ -354,7 +354,7 @@
         "name": "第三エリア前",
         "id": "1577625514875813898"
       },
-      "code": 47,
+      "code": 12,
       "organization": "ICTSC 2026 二次予選",
       "member_limit": 10
     },
