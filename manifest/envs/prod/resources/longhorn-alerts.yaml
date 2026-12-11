@@ -10,13 +10,13 @@ spec:
     - name: longhorn.storage
       rules:
         - alert: LonghornDiskSpaceLow
-          expr: longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.75
+          expr: longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.70
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: 'Longhorn {{ $labels.node }} のディスク使用率が75%を超えています'
-            description: '更新・replica再構築前に空き容量とsystem snapshotを確認してください。'
+            summary: 'Longhorn {{ $labels.node }} のディスク使用率が70%を超えています'
+            description: '75%（空き25%未満）でLonghornがこのディスクに新しいreplicaや拡張を割り当てなくなります。空き容量とsystem snapshotを確認してください。'
         - alert: LonghornDiskSpaceCritical
           expr: longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.90
           for: 1m

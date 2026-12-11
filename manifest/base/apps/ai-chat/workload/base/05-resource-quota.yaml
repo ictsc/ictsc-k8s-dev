@@ -7,5 +7,5 @@ metadata:
     app.kubernetes.io/part-of: ai-chat
 spec:
   hard:
-    requests.storage: 17Gi
+    requests.storage: 20Gi
     persistentvolumeclaims: "5"
