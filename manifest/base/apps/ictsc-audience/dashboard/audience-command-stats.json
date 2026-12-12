@@ -350,13 +350,129 @@
     },
     {
       "id": 7,
+      "type": "timeseries",
+      "title": "コマンド数の推移（問題別・積み上げ折れ線）",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (problem) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{problem}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "lineInterpolation": "smooth",
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "コマンド数の推移（チーム別・積み上げ折れ線）",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (ictsc.team) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{ictsc.team}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "lineInterpolation": "smooth",
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 9,
       "type": "bargauge",
       "title": "チーム別コマンド数",
       "gridPos": {
         "h": 16,
         "w": 8,
         "x": 0,
-        "y": 13
+        "y": 22
       },
       "targets": [
         {
@@ -400,14 +516,14 @@
       }
     },
     {
-      "id": 8,
+      "id": 10,
       "type": "bargauge",
       "title": "問題別コマンド数",
       "gridPos": {
         "h": 16,
         "w": 6,
         "x": 8,
-        "y": 13
+        "y": 22
       },
       "targets": [
         {
@@ -451,14 +567,14 @@
       }
     },
     {
-      "id": 9,
+      "id": 11,
       "type": "table",
       "title": "チーム × 問題 のコマンド数",
       "gridPos": {
         "h": 16,
         "w": 10,
         "x": 14,
-        "y": 13
+        "y": 22
       },
       "targets": [
         {
@@ -545,14 +661,14 @@
       }
     },
     {
-      "id": 10,
+      "id": 12,
       "type": "logs",
       "title": "コマンドログ（メニュー・空行は除く。チーム・問題で絞り込み）",
       "gridPos": {
         "h": 22,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 38
       },
       "targets": [
         {
