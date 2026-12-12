@@ -219,7 +219,7 @@ data:
                 "uid": "tempo"
               },
               "refId": "A",
-              "queryType": "traceql",
+              "queryType": "traceId",
               "query": "${traceId}",
               "limit": 20,
               "tableType": "traces"
