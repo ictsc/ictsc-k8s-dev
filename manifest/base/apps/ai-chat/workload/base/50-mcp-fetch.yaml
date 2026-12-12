@@ -59,6 +59,13 @@ spec:
                 secretKeyRef:
                   name: ai-chat-db-fetch-writer
                   key: uri
+            # Searlo の API キー（search ツール）。Secret searlo-api は手で作る（libera の docs/ai-chat-searlo-search.md）。無ければ search を出さない
+            - name: SEARLO_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: searlo-api
+                  key: api-key
+                  optional: true
             - name: FETCH_DENY_CIDRS
               value: "27.133.146.96/27,163.43.86.192/27"
             - name: VALKEY_HOST
