@@ -5,6 +5,14 @@ cluster:
     # WAL保持分を含めた余裕を確保し、既存PVCをデータを保持して拡張する。
     size: 2Gi
     resizeInUseVolumes: true
+  # 二次予選本番: 採点一覧が回答ごとにコンテンツを読み直し、500m で頭打ちになったため上げる（12/12）
+  resources:
+    requests:
+      cpu: 500m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 1Gi
 
 backups:
   endpointURL: https://s3.isk01.sakurastorage.jp
