@@ -18,6 +18,11 @@ resources:
   - ./resources/longhorn-metrics-policy.yaml
   - ./resources/longhorn-alerts.yaml
   - ./resources/alertmanager-discord.yaml
+  - ./resources/regalia-telemetry.yaml
+  - ./resources/tempo.yaml
+  - ./resources/opentelemetry-collector.yaml
+  - ./resources/regalia-prod-grafana-dashboard.yaml
+  - ./resources/regalia-traces-prod-grafana-dashboard.yaml
 
 patches:
   # prod exposes Regalia directly; no httpbin demo service.

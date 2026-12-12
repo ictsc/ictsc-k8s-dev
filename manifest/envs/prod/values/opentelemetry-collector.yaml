@@ -1,0 +1,77 @@
+mode: deployment
+replicaCount: 1
+image:
+  repository: otel/opentelemetry-collector-contrib
+command:
+  name: otelcol-contrib
+
+config:
+  exporters:
+    debug: null
+    otlp/tempo:
+      endpoint: tempo.monitoring.svc.cluster.local:4317
+      tls:
+        insecure: true
+    prometheus:
+      endpoint: 0.0.0.0:8889
+      metric_expiration: 2m
+  receivers:
+    jaeger: null
+    prometheus: null
+    zipkin: null
+    otlp:
+      protocols:
+        http: null
+  processors:
+    # Do not send OAuth query strings, headers or database statements to Tempo.
+    transform:
+      error_mode: propagate
+      trace_statements:
+        - context: span
+          statements:
+            - 'keep_keys(attributes, ["http.route", "http.request.method", "http.response.status_code", "http.method", "http.status_code", "db.system", "db.system.name", "db.operation.name", "rpc.method", "rpc.service", "error.type"])'
+        - context: spanevent
+          statements:
+            - 'keep_keys(attributes, ["exception.type"])'
+  service:
+    pipelines:
+      logs: null
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [prometheus]
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, transform, batch]
+        exporters: [otlp/tempo]
+
+ports:
+  otlp:
+    hostPort: null
+  otlp-http: {enabled: false}
+  jaeger-compact: {enabled: false}
+  jaeger-thrift: {enabled: false}
+  jaeger-grpc: {enabled: false}
+  zipkin: {enabled: false}
+  metrics: {enabled: true}
+  regalia:
+    enabled: true
+    containerPort: 8889
+    servicePort: 8889
+    protocol: TCP
+
+serviceMonitor:
+  enabled: true
+  metricsEndpoints:
+    - port: metrics
+      interval: 15s
+    - port: regalia
+      interval: 15s
+      honorLabels: true
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
