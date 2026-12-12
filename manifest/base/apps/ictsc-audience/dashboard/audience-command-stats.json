@@ -466,13 +466,173 @@
     },
     {
       "id": 9,
+      "type": "timeseries",
+      "title": "コマンド数の累積（問題別）",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "description": "表示している時間範囲の始まりからの累積。各系列のバケットのコマンド数を順に足し上げる（Grafana の Add field from calculation → Cumulative functions）。",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (problem) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{problem}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "cumulativeFunctions",
+            "cumulative": {
+              "reducer": "sum"
+            },
+            "replaceFields": true
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.+) cumulative sum$",
+            "renamePattern": "$1"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ],
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "lineInterpolation": "stepAfter",
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "コマンド数の累積（チーム別）",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "description": "表示している時間範囲の始まりからの累積。各系列のバケットのコマンド数を順に足し上げる（Grafana の Add field from calculation → Cumulative functions）。",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (ictsc.team) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{ictsc.team}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "cumulativeFunctions",
+            "cumulative": {
+              "reducer": "sum"
+            },
+            "replaceFields": true
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.+) cumulative sum$",
+            "renamePattern": "$1"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ],
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "lineInterpolation": "stepAfter",
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 11,
       "type": "bargauge",
       "title": "チーム別コマンド数",
       "gridPos": {
         "h": 16,
         "w": 8,
         "x": 0,
-        "y": 22
+        "y": 32
       },
       "targets": [
         {
@@ -516,14 +676,14 @@
       }
     },
     {
-      "id": 10,
+      "id": 12,
       "type": "bargauge",
       "title": "問題別コマンド数",
       "gridPos": {
         "h": 16,
         "w": 6,
         "x": 8,
-        "y": 22
+        "y": 32
       },
       "targets": [
         {
@@ -567,14 +727,14 @@
       }
     },
     {
-      "id": 11,
+      "id": 13,
       "type": "table",
       "title": "チーム × 問題 のコマンド数",
       "gridPos": {
         "h": 16,
         "w": 10,
         "x": 14,
-        "y": 22
+        "y": 32
       },
       "targets": [
         {
@@ -661,14 +821,14 @@
       }
     },
     {
-      "id": 12,
+      "id": 14,
       "type": "logs",
       "title": "コマンドログ（メニュー・空行は除く。チーム・問題で絞り込み）",
       "gridPos": {
         "h": 22,
         "w": 24,
         "x": 0,
-        "y": 38
+        "y": 48
       },
       "targets": [
         {
