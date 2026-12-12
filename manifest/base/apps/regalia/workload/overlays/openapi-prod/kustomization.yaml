@@ -8,13 +8,13 @@ namespace: scoreserver
 images:
 - name: backend
   newName: ghcr.io/ictsc/ictsc-regalia/backend
-  newTag: sha-d7f24dbf9bd118395282ca3dadff3a398337e940
+  newTag: sha-20cc9b9fd3b8787eaf4710a818235825684710e2
 - name: frontend
   newName: ghcr.io/ictsc/ictsc-regalia/frontend
-  newTag: sha-d7f24dbf9bd118395282ca3dadff3a398337e940
+  newTag: sha-20cc9b9fd3b8787eaf4710a818235825684710e2
 - name: migrations
   newName: ghcr.io/ictsc/ictsc-regalia/migrations
-  newTag: sha-d7f24dbf9bd118395282ca3dadff3a398337e940
+  newTag: sha-20cc9b9fd3b8787eaf4710a818235825684710e2
 configMapGenerator:
 - name: scoreserver-discord-teams
   envs:
