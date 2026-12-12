@@ -110,7 +110,7 @@ kubectl --kubeconfig .kube/prod apply -k omni/clusters/prod/bootstrap/cert-appro
 kubectl --kubeconfig .kube/prod get nodes
 ```
 
-証明書承認はdevのArgo CD Applicationと同じv0.11.0 / ha構成の1 replica。
+証明書承認はdevのArgo CD Applicationと同じv0.12.1 / ha構成の1 replica。
 GitOps導入後は既存Applicationの管理へ引き継ぐ。
 GitOpsの続きは下記の `task gitops:prod` で実行する。
 
