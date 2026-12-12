@@ -94,6 +94,11 @@ spec:
               port: http
             periodSeconds: 5
             failureThreshold: 120
+          # 終了の前に Service の宛先から外れるのを待つ。SIGTERM の後は処理中の要求が終わるまで待って終える（server.py）
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
           readinessProbe:
             httpGet:
               path: /healthz
