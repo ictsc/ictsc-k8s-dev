@@ -7,3 +7,4 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - audience-command-logs.json
+      - audience-command-stats.json
