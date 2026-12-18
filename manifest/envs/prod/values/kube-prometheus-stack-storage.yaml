@@ -5,6 +5,9 @@ prometheus:
       volumeClaimTemplate:
         spec:
           storageClassName: longhorn
+          resources:
+            requests:
+              storage: 15Gi
 
 alertmanager:
   alertmanagerSpec:

@@ -10,7 +10,7 @@ prometheus:
           storageClassName: longhorn-single-replica
           resources:
             requests:
-              storage: 10Gi
+              storage: 15Gi
 
 alertmanager:
   alertmanagerSpec:
