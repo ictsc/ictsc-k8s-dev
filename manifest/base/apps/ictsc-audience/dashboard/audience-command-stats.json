@@ -1,0 +1,859 @@
+{
+  "uid": "audience-command-stats",
+  "title": "Audience コマンド集計（チーム別・問題別）",
+  "tags": [
+    "audience",
+    "ictsc2026"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "team",
+        "label": "チーム",
+        "query": "team01,team02,team03,team04,team05,team06,team07,team08,team09,team10,team11,team12,team13,team14,team15,team16,team17,team18,team19,team20,team21,team22,team23,team24,team25,team26,team27,team28,team29,team30,team31,team32,team33,team34,team35,team50,team51",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "type": "custom",
+        "name": "problem",
+        "label": "問題",
+        "query": "jbr,sco,ryu,mle,rqv,fsg,efw,iku,exp",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "コマンド数（プロンプト行の数）",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats count()",
+          "queryType": "stats"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "セッション数",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "event.name:\"bastion.session.start\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats count()",
+          "queryType": "stats"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "コマンドを打ったチーム数",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats count_uniq(ictsc.team)",
+          "queryType": "stats"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "受信ログ行数",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats count()",
+          "queryType": "stats"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "コマンド数の推移（問題別）",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (problem) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{problem}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "normal"
+            },
+            "lineWidth": 0
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "コマンド数の推移（チーム別）",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (ictsc.team) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{ictsc.team}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "normal"
+            },
+            "lineWidth": 0
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "コマンド数の推移（問題別・積み上げ折れ線）",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (problem) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{problem}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "lineInterpolation": "smooth",
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "コマンド数の推移（チーム別・積み上げ折れ線）",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (ictsc.team) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{ictsc.team}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "lineInterpolation": "smooth",
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "コマンド数の累積（問題別）",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "description": "表示している時間範囲の始まりからの累積。各系列のバケットのコマンド数を順に足し上げる（Grafana の Add field from calculation → Cumulative functions）。",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (problem) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{problem}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "cumulativeFunctions",
+            "cumulative": {
+              "reducer": "sum"
+            },
+            "replaceFields": true
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.+) cumulative sum$",
+            "renamePattern": "$1"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ],
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "lineInterpolation": "stepAfter",
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "コマンド数の累積（チーム別）",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "description": "表示している時間範囲の始まりからの累積。各系列のバケットのコマンド数を順に足し上げる（Grafana の Add field from calculation → Cumulative functions）。",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (ictsc.team) count()",
+          "queryType": "statsRange",
+          "legendFormat": "{{ictsc.team}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "cumulativeFunctions",
+            "cumulative": {
+              "reducer": "sum"
+            },
+            "replaceFields": true
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.+) cumulative sum$",
+            "renamePattern": "$1"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull"
+          ],
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "lineInterpolation": "stepAfter",
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 11,
+      "type": "bargauge",
+      "title": "チーム別コマンド数",
+      "gridPos": {
+        "h": 16,
+        "w": 8,
+        "x": 0,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (ictsc.team) count() c | sort by (c desc)",
+          "queryType": "stats",
+          "legendFormat": "{{ictsc.team}}"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "minVizHeight": 10,
+        "maxVizHeight": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "問題別コマンド数",
+      "gridPos": {
+        "h": 16,
+        "w": 6,
+        "x": 8,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (problem) count() c | sort by (c desc)",
+          "queryType": "stats",
+          "legendFormat": "{{problem}}"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "minVizHeight": 10,
+        "maxVizHeight": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "チーム × 問題 のコマンド数",
+      "gridPos": {
+        "h": 16,
+        "w": 10,
+        "x": 14,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "_msg:~\"^\\\\[?[^ ]+@[^ ]+.*[#>%$]$\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\" | stats by (ictsc.team, problem) count() c",
+          "queryType": "stats"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {}
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "problem",
+            "rowField": "ictsc.team",
+            "valueField": "c",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "ictsc.team\\problem"
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "gradient"
+            },
+            "align": "center"
+          },
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ictsc.team\\problem"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "チーム"
+              }
+            ]
+          }
+        ]
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    },
+    {
+      "id": 14,
+      "type": "logs",
+      "title": "コマンドログ（メニュー・空行は除く。チーム・問題で絞り込み）",
+      "gridPos": {
+        "h": 22,
+        "w": 24,
+        "x": 0,
+        "y": 48
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "audience-victorialogs"
+          },
+          "expr": "-_msg:~\"^\\\\[ ?[0-9]+\\\\] \" -_msg:~\"^\\\\s*$\" -_msg:\"missing _msg field\" -_msg:~\"^(ICT トラブルシューティング|2026\\\\.12\\\\.12|接続したい問題)\" ictsc.team:~\"^(${team:regex})$\" | extract_regexp \"^(?P<problem>[a-z]+)-\" from ictsc.bastion.target | format if (problem:=pdns) \"jbr\" as problem | format if (ictsc.bastion.target:=\"192.168.11.1\") \"efw\" as problem | format if (ictsc.bastion.target:=\"192.168.9.1\") \"exp\" as problem | filter problem:~\"^(${problem:regex})$\"",
+          "queryType": "instant",
+          "maxLines": 1000
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none"
+      },
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "audience-victorialogs"
+      }
+    }
+  ],
+  "description": "踏み台（ssh-bastion）の画面ログから、プロンプト行を「コマンド1回」として数える。問題は接続先 VM の名前から決める（pdns-=JBR, sco-=SCO, ryu-=RYU, mle-=MLE, rqv-=RQV, fsg-=FSG, 192.168.11.1=EFW, iku-=IKU, 192.168.9.1=例題）。"
+}
