@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: librechat, namespace: ai-chat}
+spec:
+  template:
+    spec:
+      containers:
+        - name: librechat
+          env:
+            - {name: ENABLE_INSIGHTS, value: "true"}
+            - name: ADMIN_PANEL_URL
+              value: https://ai-chat-admin.k8s-dev.ictsc.net
+            # discord-oidc が DISCORD_STAFF_ROLE_IDS から付与する ID トークンの claim。
+            - {name: OPENID_ADMIN_ROLE, value: staff}
+            - {name: OPENID_ADMIN_ROLE_PARAMETER_PATH, value: roles}
+            - {name: OPENID_ADMIN_ROLE_TOKEN_KIND, value: id}

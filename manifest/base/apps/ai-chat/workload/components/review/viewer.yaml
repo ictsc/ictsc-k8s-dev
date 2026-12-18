@@ -1,0 +1,100 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: audit-viewer
+  namespace: ai-chat
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/sync-wave: "-15"
+spec:
+  refreshPolicy: CreatedOnce
+  target: {name: audit-viewer, creationPolicy: Owner}
+  dataFrom:
+    - sourceRef:
+        generatorRef: &generator {apiVersion: generators.external-secrets.io/v1alpha1, kind: Password, name: alnum-48}
+      rewrite: [{regexp: {source: "^password$", target: DB_PASSWORD}}]
+    - sourceRef:
+        generatorRef: *generator
+      rewrite: [{regexp: {source: "^password$", target: MONGO_PASSWORD}}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: audit-viewer, namespace: ai-chat}
+specs:
+  - endpointSelector: &viewer {matchLabels: {app.kubernetes.io/name: audit-viewer}}
+    ingress:
+      - fromEntities: [ingress]
+        toPorts: &http [{ports: [{port: "8080", protocol: TCP}]}]
+    egress:
+      - toEndpoints: [&postgres {matchLabels: {cnpg.io/cluster: ai-chat-db}}]
+        toPorts: &pg [{ports: [{port: "5432", protocol: TCP}]}]
+      - toEndpoints: [&mongo {matchLabels: {app.kubernetes.io/name: mongodb}}]
+        toPorts: &mdb [{ports: [{port: "27017", protocol: TCP}]}]
+      - toEndpoints: [&oidc {matchLabels: {app.kubernetes.io/name: discord-oidc}}]
+        toPorts: *http
+  - endpointSelector: *postgres
+    ingress: [{fromEndpoints: [*viewer], toPorts: *pg}]
+  - endpointSelector: *mongo
+    ingress: [{fromEndpoints: [*viewer], toPorts: *mdb}]
+  - endpointSelector: *oidc
+    ingress: [{fromEndpoints: [*viewer], toPorts: *http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: audit-viewer, namespace: ai-chat}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: &labels {app.kubernetes.io/name: audit-viewer}}
+  template:
+    metadata: {labels: *labels}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: audit-viewer
+          image: ghcr.io/librechat-ai/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+          command: [node, /review/server.cjs]
+          envFrom: [{secretRef: {name: audit-viewer}}]
+          env:
+            - {name: NODE_PATH, value: /app/node_modules}
+            - {name: ORIGIN, value: "https://libera-admin.k8s.ictsc.net"}
+            - {name: ISSUER, value: "https://ai-chat-auth.k8s.ictsc.net"}
+            - name: CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: discord-oidc-client, key: oidc-client-secret}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            timeoutSeconds: 6
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 20
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {memory: 384Mi}
+          volumeMounts: [{name: app, mountPath: /review, readOnly: true}]
+      volumes:
+        - name: app
+          configMap:
+            name: audit-viewer-app
+            items:
+              - {key: server.cjs, path: server.cjs}
+              - {key: index.html, path: public/index.html}
+              - {key: style.css, path: public/style.css}
+              - {key: app.js, path: public/app.js}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: audit-viewer, namespace: ai-chat}
+spec:
+  selector: {app.kubernetes.io/name: audit-viewer}
+  ports: [{name: http, port: 8080, targetPort: http}]

@@ -3,11 +3,28 @@ kind: Kustomization
 resources:
   - ../../base
   - 85-public.yaml
+  - 86-admin.yaml
+  - ../../components/review
+  - 87-review.yaml
   # dev 専用。検証用 Pod からの接続を許可する
   - 91-test-access.yaml
 patches:
+  - path: admin-oidc.yaml
+  - path: admin-url.yaml
   - target: {kind: "(CiliumNetworkPolicy|Certificate)", name: "ai-chat-public|acme-http-solver|test-access-.*"}
     patch: |-
       apiVersion: v1
       kind: Any
       metadata: {name: any, annotations: {argocd.argoproj.io/sync-wave: "-15"}}
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: audit-viewer, namespace: ai-chat}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: audit-viewer
+                env:
+                  - {name: ORIGIN, value: "https://ai-chat-admin.k8s-dev.ictsc.net"}
+                  - {name: ISSUER, value: "https://ai-chat-auth.k8s-dev.ictsc.net"}

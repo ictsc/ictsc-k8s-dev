@@ -4,6 +4,10 @@ kind: Kustomization
 resources:
   - ../../base
   - 85-public.yaml
+  - ../../components/review
+  - 87-review.yaml
+  - 88-review-host.yaml
+  - librechat-files-nfs.yaml
 configMapGenerator:
   - name: librechat-env
     namespace: ai-chat
@@ -36,7 +40,7 @@ patches:
               - name: discord-oidc
                 env:
                   - {name: OIDC_ISSUER, value: https://ai-chat-auth.k8s.ictsc.net}
-                  - {name: OIDC_REDIRECT_URIS, value: https://libera.k8s.ictsc.net/oauth/openid/callback}
+                  - {name: OIDC_REDIRECT_URIS, value: "https://libera.k8s.ictsc.net/oauth/openid/callback,https://libera-admin.k8s.ictsc.net/review/callback"}
   # LibreChat がログインの公開 URL（prod の Gateway）に出る許可
   - target: {kind: CiliumNetworkPolicy, name: librechat}
     patch: |-
@@ -60,3 +64,22 @@ patches:
       apiVersion: external-secrets.io/v1
       kind: ExternalSecret
       metadata: {name: sakura-ai-engine, namespace: ai-chat}
+  # Keep the original Longhorn PVC for rollback. Archive stays independent.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: librechat, namespace: ai-chat}
+      spec:
+        template:
+          spec:
+            volumes:
+              - name: files
+                persistentVolumeClaim: {claimName: librechat-files-nfs}
+  - patch: |-
+      apiVersion: v1
+      kind: ResourceQuota
+      metadata: {name: ai-chat-storage, namespace: ai-chat}
+      spec:
+        hard:
+          persistentvolumeclaims: "6"
+          requests.storage: 27Gi

@@ -1,0 +1,11 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: discord-oidc, namespace: ai-chat}
+spec:
+  template:
+    spec:
+      containers:
+        - name: discord-oidc
+          env:
+            - name: OIDC_REDIRECT_URIS
+              value: https://ai-chat.k8s-dev.ictsc.net/oauth/openid/callback,https://ai-chat.k8s-dev.ictsc.net/api/admin/oauth/openid/callback,https://ai-chat-admin.k8s-dev.ictsc.net/review/callback

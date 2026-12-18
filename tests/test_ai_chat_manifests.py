@@ -15,10 +15,10 @@ yaml.SafeLoader.add_constructor('tag:yaml.org,2002:value', lambda loader, node: 
 # ConfigMaps holding application code. They are pushed from the private repository; declaring one here
 # would make Argo CD overwrite or prune the code.
 CODE_CONFIGMAPS = {
-    'audit-schema', 'discord-oidc-app', 'librechat-branding', 'librechat-pdf-guard', 'litellm-bootstrap',
+    'audit-viewer-app', 'audit-schema', 'discord-oidc-app', 'librechat-branding', 'librechat-pdf-guard', 'litellm-bootstrap',
     'litellm-hooks', 'mcp-fetch-app', 'mongodb-init', 'mongodb-users', 'retention-app', 'upload-archiver-app',
 }
-CODE_SUFFIXES = ('.py', '.mjs', '.js', '.sql', '.zip', '.sh')
+CODE_SUFFIXES = ('.cjs', '.py', '.mjs', '.js', '.sql', '.zip', '.sh')
 # Inline interpreters that only assemble arguments or start the mounted code, as (workload, container).
 ALLOWED_INLINE = {
     ('valkey', 'valkey'),                 # builds valkey-server arguments and the ping probe
@@ -150,7 +150,64 @@ class AiChatManifests(unittest.TestCase):
             oidc_env = {e['name']: e.get('value') for c in oidc['spec']['template']['spec']['containers'] for e in c.get('env', [])}
             self.assertEqual((env['DOMAIN_CLIENT'], env['DOMAIN_SERVER'], env['OPENID_ISSUER']), (client, client, issuer))
             self.assertEqual(oidc_env['OIDC_ISSUER'], issuer)
-            self.assertEqual(oidc_env['OIDC_REDIRECT_URIS'], f'{client}/oauth/openid/callback')
+            callbacks = [f'{client}/oauth/openid/callback']
+            if docs is self.dev:
+                callbacks.append(f'{client}/api/admin/oauth/openid/callback')
+                callbacks.append("https://ai-chat-admin.k8s-dev.ictsc.net/review/callback")
+            else:
+                callbacks.append("https://libera-admin.k8s.ictsc.net/review/callback")
+            self.assertEqual(oidc_env['OIDC_REDIRECT_URIS'].split(','), callbacks)
+
+    def test_prod_librechat_files_on_nfs(self):
+        claims = {d['metadata']['name']: d['spec'] for d in self.prod if d['kind'] == 'PersistentVolumeClaim'}
+        self.assertEqual(claims['librechat-files-nfs']['storageClassName'], 'nfs')
+        self.assertEqual(claims['librechat-files-nfs']['accessModes'], ['ReadWriteMany'])
+        for name in ('librechat-files', 'librechat-upload-archive'):
+            self.assertEqual(claims[name]['storageClassName'], 'longhorn-single-replica-retain')
+        app = next(d for d in self.prod if d['kind'] == 'Deployment' and d['metadata']['name'] == 'librechat')
+        volumes = {v['name']: v['persistentVolumeClaim']['claimName']
+                   for v in app['spec']['template']['spec']['volumes'] if 'persistentVolumeClaim' in v}
+        self.assertEqual(volumes, {'files': 'librechat-files-nfs', 'upload-archive': 'librechat-upload-archive'})
+
+    def test_review_hosts_and_isolation(self):
+        for docs, host, path in ((self.dev, 'ai-chat-admin.k8s-dev.ictsc.net', '/review'),
+                                 (self.prod, 'libera-admin.k8s.ictsc.net', '/')):
+            resources = {d['kind']: d.get('spec') for d in docs if d['metadata']['name'] == 'audit-viewer'}
+            route = resources['HTTPRoute']
+            self.assertEqual(route['hostnames'], [host])
+            self.assertEqual(route['rules'][0]['matches'][0]['path']['value'], path)
+            pod = resources['Deployment']['template']['spec']
+            env = {e['name']: e.get('value') for e in pod['containers'][0]['env']}
+            self.assertEqual(env['ORIGIN'], 'https://' + host)
+            self.assertFalse(pod['automountServiceAccountToken'])
+            self.assertTrue(pod['securityContext']['runAsNonRoot'])
+
+    def test_admin_panel_only_in_dev(self):
+        self.assertNotIn('librechat-admin', yaml.safe_dump_all(self.prod))
+        self.assertNotIn('ADMIN_PANEL_URL', yaml.safe_dump_all(self.prod))
+        self.assertNotIn('OPENID_ADMIN_ROLE', yaml.safe_dump_all(self.prod))
+        self.assertNotIn('ENABLE_INSIGHTS', yaml.safe_dump_all(self.prod))
+        deployments = {d['metadata']['name']: d['spec']['template']['spec']['containers'][0]
+                       for d in self.dev if d['kind'] == 'Deployment'}
+        panel = deployments['librechat-admin']
+        env = {e['name']: e.get('value') for e in panel['env']}
+        self.assertEqual(env['ADMIN_SSO_ONLY'], 'true')
+        self.assertEqual(env['SESSION_COOKIE_SECURE'], 'true')
+        self.assertEqual(env['API_SERVER_URL'], 'http://librechat:3080')
+        self.assertIn('@sha256:', panel['image'])
+        host = 'ai-chat-admin.k8s-dev.ictsc.net'
+        chat = {e['name']: e.get('value') for e in deployments['librechat']['env']}
+        self.assertEqual(chat['ADMIN_PANEL_URL'], f'https://{host}')
+        self.assertEqual(chat['ENABLE_INSIGHTS'], 'true')
+        self.assertEqual(chat['OPENID_ADMIN_ROLE'], 'staff')
+        self.assertEqual(chat['OPENID_ADMIN_ROLE_PARAMETER_PATH'], 'roles')
+        self.assertEqual(chat['OPENID_ADMIN_ROLE_TOKEN_KIND'], 'id')
+        resources = {d['kind']: d['spec'] for d in self.dev if d['metadata']['name'] == 'librechat-admin'}
+        self.assertEqual(resources['Certificate']['dnsNames'], [host])
+        self.assertEqual(resources['ListenerSet']['listeners'][0]['hostname'], host)
+        self.assertEqual(resources['HTTPRoute']['hostnames'], [host])
+        self.assertEqual(resources['HTTPRoute']['rules'][0]['backendRefs'], [{'name': 'librechat-admin', 'port': 3000}])
+        self.assertEqual(resources['CiliumNetworkPolicy']['ingress'][0]['fromEntities'], ['ingress'])
 
 if __name__ == '__main__':
     unittest.main()

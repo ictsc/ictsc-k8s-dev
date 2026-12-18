@@ -1,0 +1,43 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: libera-review
+  namespace: ai-chat
+  annotations:
+    argocd.argoproj.io/sync-wave: "-15"
+spec:
+  secretName: libera-review-tls
+  issuerRef: {kind: ClusterIssuer, name: letsencrypt}
+  dnsNames: [libera-admin.k8s.ictsc.net]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: libera-review
+  namespace: ai-chat
+spec:
+  parentRef: {name: external, namespace: gateway}
+  listeners:
+    - name: https-admin
+      hostname: libera-admin.k8s.ictsc.net
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs: [{name: libera-review-tls}]
+      allowedRoutes:
+        namespaces: {from: Same}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: libera-review-redirect
+  namespace: ai-chat
+spec:
+  parentRefs:
+    - {name: external, namespace: gateway, sectionName: http}
+  hostnames: [libera-admin.k8s.ictsc.net]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
