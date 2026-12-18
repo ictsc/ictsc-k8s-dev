@@ -116,8 +116,6 @@ spec:
         - matchLabels:
             app.kubernetes.io/name: discord-oidc
         - matchLabels:
-            app.kubernetes.io/name: librechat
-        - matchLabels:
             app.kubernetes.io/name: audit-schema
         - matchLabels:
             app.kubernetes.io/name: ai-chat-retention
@@ -197,13 +195,6 @@ spec:
         - ports:
             - port: "3080"
               protocol: TCP
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: monitoring
-      toPorts:
-        - ports:
-            - port: "8090"
-              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:
@@ -232,13 +223,6 @@ spec:
       toPorts:
         - ports:
             - port: "6379"
-              protocol: TCP
-    - toEndpoints:
-        - matchLabels:
-            cnpg.io/cluster: ai-chat-db
-      toPorts:
-        - ports:
-            - port: "5432"
               protocol: TCP
     - toCIDR: [27.133.146.96/27]
       toPorts:

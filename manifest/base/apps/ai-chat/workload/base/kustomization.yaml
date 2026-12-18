@@ -12,7 +12,6 @@ resources:
   - 70-librechat.yaml
   - 80-discord-oidc.yaml
   - 90-network-policy.yaml
-  - 94-monitoring.yaml
   - 95-alerts.yaml
 
 # 設定の ConfigMap だけをここで作る。コードの ConfigMap は Git に置かず、libera から投入する（README 参照）。
