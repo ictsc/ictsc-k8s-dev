@@ -6,6 +6,9 @@ metadata:
   labels:
     app.kubernetes.io/name: litellm
     app.kubernetes.io/part-of: ai-chat
+  annotations:
+    # さくらの Secret Manager から ESO が取ってくる値が変わったら、Reloader で作り直す
+    secret.reloader.stakater.com/reload: sakura-ai-engine
 spec:
   replicas: 1
   selector:

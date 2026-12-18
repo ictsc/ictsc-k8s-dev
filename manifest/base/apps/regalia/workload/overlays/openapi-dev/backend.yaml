@@ -2,6 +2,9 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: scoreserver-backend
+  annotations:
+    # さくらの Secret Manager から ESO が取ってくる値が変わったら、Reloader で作り直す
+    secret.reloader.stakater.com/reload: discord-oauth-client,regalia-content-github
 spec:
   replicas: 1
   revisionHistoryLimit: 3

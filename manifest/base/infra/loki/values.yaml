@@ -34,6 +34,9 @@ loki:
 
 singleBinary:
   replicas: 1
+  # loki-object-storage（ESO）が変わったら Reloader で作り直す
+  annotations:
+    secret.reloader.stakater.com/reload: loki-object-storage
   sidecar: false
   persistence:
     enabled: true
