@@ -66,6 +66,9 @@ metadata:
   labels:
     app.kubernetes.io/name: discord-oidc
     app.kubernetes.io/part-of: ai-chat
+  annotations:
+    # さくらの Secret Manager から ESO が取ってくる値が変わったら、Reloader で作り直す
+    secret.reloader.stakater.com/reload: discord-app
 spec:
   replicas: 1
   strategy:

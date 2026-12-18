@@ -27,3 +27,7 @@ metrics:
 # 公開は Gateway API の HTTPRoute で行うため Ingress は使わない
 ingress:
   enabled: false
+
+# さくらの Secret Manager から ESO が取ってくる値が変わったら、Reloader で作り直す
+deploymentAnnotations:
+  secret.reloader.stakater.com/reload: oidc

@@ -72,6 +72,9 @@ alertmanager:
       - name: "null"
 
 grafana:
+  # grafana-oidc（ESO）が変わったら Reloader で作り直す
+  annotations:
+    secret.reloader.stakater.com/reload: grafana-oidc
   persistence:
     enabled: true
     size: 1Gi
