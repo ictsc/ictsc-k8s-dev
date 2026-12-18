@@ -7,6 +7,7 @@ resources:
   - ./infra/loki/application.yaml
   - ./infra/alloy/application.yaml
   - ./infra/metrics-server/application.yaml
+  - ./infra/reloader/application.yaml
   - ./infra/argocd/application.yaml
   - ./infra/cloudnative-pg/application.yaml
   - ./infra/argocd-image-updater/application.yaml

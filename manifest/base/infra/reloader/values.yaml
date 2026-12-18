@@ -1,0 +1,20 @@
+# ConfigMap / Secret が変わったら、それを使う Deployment などを作り直す（ictsc-drove から移植）。
+# drove は autoReloadAll: true やけど、ここでは付けたワークロードだけを対象にする。
+# ESO や CNPG が作り直す Secret で DB まで勝手に再起動させへんため。
+#   metadata.annotations:
+#     reloader.stakater.com/auto: "true"            # 参照しとる ConfigMap/Secret 全部
+#     secret.reloader.stakater.com/reload: "a,b"    # 名前を指定する場合
+reloader:
+  autoReloadAll: false
+  # Argo CD の selfHeal と喧嘩せんように、pod template の annotation で再起動させる
+  reloadStrategy: annotations
+  watchGlobally: true
+  ignoreNamespaces: kube-system,argocd,cilium-secrets,longhorn-system,cnpg-system
+  readOnlyRootFileSystem: true
+  logFormat: json
+  deployment:
+    resources:
+      requests: {cpu: 10m, memory: 64Mi}
+      limits: {memory: 256Mi}
+  podMonitor:
+    enabled: true
