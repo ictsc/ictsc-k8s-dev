@@ -111,14 +111,6 @@ cluster:
   name: ${cluster}
   id: ${cluster_id}
 EOF
-if [ "${env}" = "dev" ]; then
-  cat >> "${d}/values/cilium.yaml" <<'EOF'
-gatewayAPI:
-  # Regalia を含む共有 Gateway の HTTPS で h2 と HTTP/1.1 を交渉する。
-  # upstream の選択には Service の appProtocol が使われ、未指定なら HTTP/1.1。
-  enableAlpn: true
-EOF
-fi
 
 cat > "${d}/values/argocd.yaml" <<EOF
 ${gen}
