@@ -29,6 +29,9 @@ loki:
         index:
           prefix: loki_index_
           period: 24h
+  # Object Storage に置くためクラスタのディスクは増えない。障害を後から追えるよう 30 日残す。
+  limits_config:
+    retention_period: 720h
   compactor:
     retention_enabled: true
     delete_request_store: s3
