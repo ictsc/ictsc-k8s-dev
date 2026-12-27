@@ -48,7 +48,8 @@ spec:
         - name: ICTSC_API_ADDRESS
           value: :8080
         - name: ICTSC_DATABASE_URL
-          value: postgresql://postgres-rw:5432/ictscore_openapi?sslmode=require
+          # 指定しないと上限はノードの CPU 数で決まる（本戦では Pod あたり 6 本で頭打ちだった）。
+          value: postgresql://postgres-rw:5432/ictscore_openapi?sslmode=require&pool_max_conns=12
         - name: ICTSC_REDIS_URL
           value: redis://valkey-proxy:6379/2
         - name: ICTSC_DEV_FAKE_MODE

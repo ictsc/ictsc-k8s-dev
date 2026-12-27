@@ -16,6 +16,16 @@ cluster:
       cpu: 500m
       memory: 512Mi
   enableSuperuserAccess: false
+  postgresql:
+    parameters:
+      # 500ms 以上かかったクエリと、1 秒以上のロック待ちをログに残す（Loki で検索できる）。
+      log_min_duration_statement: 500ms
+      log_lock_waits: "on"
+      # クエリの引数には解答本文や個人情報が入るため、ログに出さない。
+      log_parameter_max_length: "0"
+      # この設定があると CNPG が pg_stat_statements の読み込みと拡張の作成を行う。
+      pg_stat_statements.track: top
+      pg_stat_statements.max: "1000"
   initdb:
     database: ictscore
     owner: app
