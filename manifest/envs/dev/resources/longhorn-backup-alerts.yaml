@@ -1,0 +1,33 @@
+# longhorn-recurring-backup.yaml の対象 PVC を足したら、LonghornBackupMetricsMissing にも足す。
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: longhorn-backups
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: longhorn.backups
+      rules:
+        # Longhorn は前回から変更のないボリュームのバックアップを飛ばす。
+        # 書き込みの少ない valkey-proxy は正常でも古くなるので、常に書き込みのある Grafana だけで見る。
+        - alert: LonghornBackupStale
+          expr: |
+            time() - max by (pvc_namespace, pvc) (
+              longhorn_volume_last_backup_at{pvc="kube-prometheus-stack-grafana"}
+            ) > 93600
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Longhorn {{ $labels.pvc_namespace }}/{{ $labels.pvc }} のバックアップが26時間以上更新されていません'
+        - alert: LonghornBackupMetricsMissing
+          expr: |
+            absent(longhorn_volume_last_backup_at{pvc="kube-prometheus-stack-grafana"})
+            or absent(longhorn_volume_last_backup_at{pvc="valkey-proxy"})
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Longhorn {{ $labels.pvc }} のバックアップの監視データがありません'

@@ -24,6 +24,10 @@ resources:
   - ./resources/rbac-oidc.yaml
   - ./resources/httproutes.yaml
   - ./resources/longhorn.yaml
+  - ./resources/longhorn-recurring-backup.yaml
+  - ./resources/longhorn-metrics-policy.yaml
+  - ./resources/longhorn-alerts.yaml
+  - ./resources/longhorn-backup-alerts.yaml
   - ./resources/tempo.yaml
   - ./resources/opentelemetry-collector.yaml
   - ./resources/regalia-dev-grafana-dashboard.yaml
