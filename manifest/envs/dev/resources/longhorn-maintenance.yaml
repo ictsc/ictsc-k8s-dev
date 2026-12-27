@@ -1,0 +1,35 @@
+# PVC 内で消したデータを Longhorn の実ディスクへ返す。
+# これがないと 15Gi の Prometheus が実ディスクを約36GiB使い、worker-2 が満杯になった（2026-12）。
+# groups の default は、個別の RecurringJob を付けていない全ボリュームに効く。
+# 個別のジョブを付ける PVC には recurring-job-group.longhorn.io/default: enabled も付ける。
+#
+# system snapshot を先に片付けてから trim する。手動で取った snapshot は消さない。時刻は UTC。
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: snapshot-cleanup
+  namespace: longhorn-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  name: snapshot-cleanup
+  task: snapshot-cleanup
+  cron: "0 19 * * *" # 04:00 JST
+  groups: [default]
+  retain: 0
+  concurrency: 1
+---
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: filesystem-trim
+  namespace: longhorn-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  name: filesystem-trim
+  task: filesystem-trim
+  cron: "30 19 * * *" # 04:30 JST
+  groups: [default]
+  retain: 0
+  concurrency: 1

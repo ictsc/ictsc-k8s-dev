@@ -1,6 +1,9 @@
 # NFS から Longhorn へ移行した dev の監視データを保持する。
 prometheus:
   prometheusSpec:
+    # base の 8GB では約6日しか残らない。2026-12 の実績は約1.1GiB/日なので、16GB で約14日ぶん。
+    # この値を上げるときは、先に PVC を広げる（values の storage を変えても既存の PVC は広がらない）。
+    retentionSize: 16GB
     storageSpec:
       volumeClaimTemplate:
         metadata:
@@ -10,7 +13,7 @@ prometheus:
           storageClassName: longhorn-single-replica
           resources:
             requests:
-              storage: 10Gi
+              storage: 20Gi
 
 alertmanager:
   alertmanagerSpec:
