@@ -20,6 +20,7 @@ PVC に次のラベルを付け、`longhorn-backup-alerts.yaml` の `LonghornBac
 ```yaml
 recurring-job.longhorn.io/source: enabled
 recurring-job-group.longhorn.io/daily-backup: enabled
+recurring-job-group.longhorn.io/default: enabled # 全ボリューム共通のジョブからも外れないようにする
 ```
 
 ## 確認

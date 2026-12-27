@@ -4,3 +4,4 @@ dataStorage:
   labels:
     recurring-job.longhorn.io/source: enabled
     recurring-job-group.longhorn.io/daily-backup: enabled
+    recurring-job-group.longhorn.io/default: enabled
