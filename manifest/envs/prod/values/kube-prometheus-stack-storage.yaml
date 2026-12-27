@@ -1,10 +1,16 @@
 # NFS から Longhorn へ配置する prod の監視データを保持する。
 prometheus:
   prometheusSpec:
+    # base の 8GB は NFS 20GB 前提。2026-12 の実績は約0.5GiB/日で、8GB では13日しか残らなかった。
+    # WAL と compaction の一時領域のぶん、PVC より小さくしておく。
+    retentionSize: 14GB
     storageSpec:
       volumeClaimTemplate:
         spec:
           storageClassName: longhorn
+          resources:
+            requests:
+              storage: 20Gi
 
 alertmanager:
   alertmanagerSpec:
@@ -18,6 +24,8 @@ grafana:
     type: Recreate
   persistence:
     storageClassName: longhorn
+    # 1Gi では使用率が82%まで上がった
+    size: 5Gi
   # Avoid generating a different admin password on each Argo CD render.
   admin:
     existingSecret: grafana-admin

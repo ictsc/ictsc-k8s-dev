@@ -15,7 +15,7 @@ Omni v1.8.0に19リソースのapplyを実施済み。再planは差分なし。
 ## 規模
 
 Control Plane 3台 (2 CPU / 4 GiB / SSD 40 GiB)、worker 3台
-(6 CPU / 12 GiB / SSD 40 GiB + Longhorn SSD 20 GiB)。
+(6 CPU / 12 GiB / SSD 40 GiB + Longhorn SSD 100 GiB)。
 外部回線100 Mbps、内部スイッチ、既存構成と同じ復旧用踏み台・NFS 20 GiB。
 Talos 1.13.9 / Kubernetes 1.36.4。devの稼働構成を基準にする。
 

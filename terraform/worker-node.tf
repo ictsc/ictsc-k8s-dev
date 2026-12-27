@@ -24,34 +24,15 @@ resource "sakura_disk" "worker_node" {
   }
 }
 
-# prod worker の Longhorn データを保持した 40 GiB SSD。
-resource "sakura_disk" "prod_worker1_longhorn_40g" {
-  count = local.longhorn_enabled && local.env == "prod" ? 1 : 0
+# prod worker の Longhorn 専用 SSD。容量の根拠は docs/longhorn-capacity.md。
+resource "sakura_disk" "prod_longhorn" {
+  count = local.longhorn_enabled && local.env == "prod" ? local.worker_node_count : 0
 
-  name      = "${local.name}-worker-1-longhorn-40g"
+  name      = "${local.name}-worker-${count.index + 1}-longhorn"
   tags      = [var.prefix, local.env, "worker-node", "longhorn"]
   plan      = "ssd"
   connector = "virtio"
-  size      = 40
-
-  lifecycle {
-    prevent_destroy = true
-  }
-
-  timeouts = {
-    create = "1h"
-    delete = "1h"
-  }
-}
-
-resource "sakura_disk" "prod_other_workers_longhorn_40g" {
-  count = local.longhorn_enabled && local.env == "prod" ? max(0, local.worker_node_count - 1) : 0
-
-  name      = "${local.name}-worker-${count.index + 2}-longhorn-40g"
-  tags      = [var.prefix, local.env, "worker-node", "longhorn"]
-  plan      = "ssd"
-  connector = "virtio"
-  size      = 40
+  size      = var.longhorn_disk_size[local.env]
 
   lifecycle {
     prevent_destroy = true
@@ -115,9 +96,7 @@ resource "sakura_server" "worker_node" {
     local.longhorn_enabled ? [
       local.env == "dev" ? (
         count.index == 0 ? sakura_disk.dev_worker1_longhorn_40g[0].id : sakura_disk.dev_other_workers_longhorn_40g[count.index - 1].id
-        ) : (
-        count.index == 0 ? sakura_disk.prod_worker1_longhorn_40g[0].id : sakura_disk.prod_other_workers_longhorn_40g[count.index - 1].id
-      )
+      ) : sakura_disk.prod_longhorn[count.index].id
     ] : [],
   )
 
