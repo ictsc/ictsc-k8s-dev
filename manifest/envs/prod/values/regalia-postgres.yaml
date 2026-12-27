@@ -6,7 +6,7 @@ cluster:
   storage:
     storageClass: longhorn-single-replica
     # WAL保持分を含めた余裕を確保し、既存PVCをデータを保持して拡張する。
-    size: 2Gi
+    size: 5Gi
     resizeInUseVolumes: true
 
 backups:

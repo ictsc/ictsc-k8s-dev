@@ -1,5 +1,29 @@
 # Longhorn の容量不足とディスク移行
 
+## 次の prod の容量（2026-12-27）
+
+2026-12 の prod は本戦後に撤去済み。次に作るときは、worker の Longhorn 専用 SSD を
+最初から100 GiBにする（`terraform/vars.tf` の `longhorn_disk_size`）。
+SSD は東京ゾーンで1本 月3,850円（40 GBは1,540円、2026-10-01の料金）。
+worker 3台なら40 GB構成より月6,930円高い。
+
+撤去前7日間のピークと、次の設定は次のとおり。
+
+| 対象 | 2026-12 の容量 | ピーク | 次の設定 |
+| --- | --- | --- | --- |
+| worker の Longhorn SSD | 40 GiB × 4、100 GiB × 2 | 40 GiB側で34.2 GiB（85%） | 100 GiB |
+| Prometheus PVC | 15 GiB | 8.5 GiB（実ディスクは31.9 GiB） | 20 GiB、`retentionSize` 14GB |
+| Grafana PVC | 1 GiB | 82% | 5 GiB |
+| PostgreSQL PVC | 2 GiB | 40% | 5 GiB |
+| Tempo PVC | 20 GiB | 6% | 変更なし |
+| NFS | 20 GiB | 16% | 変更なし |
+
+Prometheus の実ディスク使用量が PVC の2倍を超えたのは、snapshot と、削除済みブロックが
+解放されずに残ったため。容量だけ増やしても再発するので、
+`manifest/envs/prod/resources/longhorn-maintenance.yaml` で毎日 snapshot-cleanup と
+filesystem-trim を実行する。手動で取った snapshot は消えないので、作業後に自分で消す。
+
+
 ## 2026-10-28 の dev 拡張
 
 dev の Longhorn 専用 SSD は、容量不足に対するユーザー承認（各ディスクを

@@ -17,6 +17,7 @@ resources:
   - ./resources/longhorn.yaml
   - ./resources/longhorn-metrics-policy.yaml
   - ./resources/longhorn-alerts.yaml
+  - ./resources/longhorn-maintenance.yaml
   - ./resources/alertmanager-discord.yaml
   - ./resources/regalia-telemetry.yaml
   - ./resources/tempo.yaml

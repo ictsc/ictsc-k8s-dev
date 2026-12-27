@@ -192,7 +192,7 @@ variable "longhorn_disk_size" {
   type        = map(number)
   description = "worker ごとに追加する Longhorn 専用 SSD の容量 (GiB、0 なら無効)"
   default = {
-    dev  = 20
-    prod = 20
+    dev  = 40
+    prod = 100
   }
 }

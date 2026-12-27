@@ -39,3 +39,11 @@ spec:
             severity: critical
           annotations:
             summary: 'Longhorn {{ $labels.pvc_namespace }}/{{ $labels.pvc }} がfaultedです'
+        - alert: LonghornVolumeOversized
+          expr: longhorn_volume_actual_size_bytes / longhorn_volume_capacity_bytes > 1.5
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Longhorn {{ $labels.pvc_namespace }}/{{ $labels.pvc }} の実使用量がPVC容量の1.5倍を超えています'
+            description: 'snapshotが残っているか、trimが効いていません。snapshotの一覧とRecurringJobの結果を確認してください。'
