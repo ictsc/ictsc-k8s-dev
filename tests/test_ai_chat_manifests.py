@@ -25,7 +25,6 @@ ALLOWED_INLINE = {
     ('mongodb-users', 'mongosh'),         # builds the connection URI for the mounted script
     ('mcp-fetch', 'mcp-fetch'),           # imports the mounted server module
     ('discord-oidc', 'discord-oidc'),     # imports the mounted server module
-    ('librechat', 'upload-archiver'),     # imports the mounted server module
     ('ai-chat-retention', 'retention'),   # imports the mounted retention module
 }
 INTERPRETER_FLAGS = {'sh': '-c', 'bash': '-c', 'python': '-c', 'python3': '-c', 'node': '-e', 'mongosh': '--eval'}

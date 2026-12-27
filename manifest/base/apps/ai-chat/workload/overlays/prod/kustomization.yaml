@@ -41,13 +41,13 @@ patches:
   - target: {kind: CiliumNetworkPolicy, name: librechat}
     patch: |-
       - op: test
-        path: /spec/egress/5/toCIDR
+        path: /spec/egress/4/toCIDR
         value: [27.133.146.96/27]
       - op: replace
-        path: /spec/egress/5/toCIDR
+        path: /spec/egress/4/toCIDR
         value: [163.43.86.192/27]
       - op: replace
-        path: /spec/egress/5/toPorts/0/rules/http/0/host
+        path: /spec/egress/4/toPorts/0/rules/http/0/host
         value: ai-chat-auth.k8s.ictsc.net
   # prod は Secret Manager を使わない。この 2 つは展開の手順で既存の Secret から写す（libera の docs/ai-chat-prod.md）
   - patch: |-

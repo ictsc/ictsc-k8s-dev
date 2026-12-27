@@ -27,15 +27,6 @@ spec:
         spec:
           restartPolicy: Never
           automountServiceAccountToken: false
-          affinity:
-            podAffinity:
-              preferredDuringSchedulingIgnoredDuringExecution:
-                - weight: 100
-                  podAffinityTerm:
-                    labelSelector:
-                      matchLabels:
-                        app.kubernetes.io/name: librechat
-                    topologyKey: kubernetes.io/hostname
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -52,13 +43,10 @@ spec:
                 - {name: RETENTION_DAYS, value: "30"}
                 - {name: METADATA_RETENTION_DAYS, value: "365"}
                 - {name: CONTEST_END_AT, value: ""}
-                - {name: CONFIRM_EXCLUSIVE_MOUNT, value: "false"}
                 - {name: PG_DELETE_BATCH_SIZE, value: "1000"}
-                - {name: PURGE_SOURCE_FILES, value: "true"}
                 - {name: PURGE_MONGODB, value: "true"}
                 - {name: RECONCILE_VALKEY, value: "true"}
-                - {name: ARCHIVE_ROOT, value: /archive}
-                - {name: FILES_ROOT, value: /files}
+                - {name: ARCHIVE_ROOT, value: ""}  # アップロードの写しは取っていない。ファイルは消さない
                 - {name: HOLD_LIST_FILE, value: /hold/hold-discord-ids.txt}
                 - name: AUDIT_OWNER_PASSWORD
                   valueFrom:
@@ -87,14 +75,8 @@ spec:
               volumeMounts:
                 - {name: app, mountPath: /app, readOnly: true}
                 - {name: hold, mountPath: /hold, readOnly: true}
-                - {name: upload-archive, mountPath: /archive, readOnly: true}
-                - {name: files, mountPath: /files, readOnly: true}
           volumes:
             - name: app
               configMap: {name: retention-app}
             - name: hold
               secret: {secretName: retention-hold}
-            - name: upload-archive
-              persistentVolumeClaim: {claimName: librechat-upload-archive}
-            - name: files
-              persistentVolumeClaim: {claimName: librechat-files}
