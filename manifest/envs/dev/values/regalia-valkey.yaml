@@ -1,2 +1,6 @@
 dataStorage:
   className: longhorn
+  # resources/longhorn-recurring-backup.yaml の対象にする
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/daily-backup: enabled

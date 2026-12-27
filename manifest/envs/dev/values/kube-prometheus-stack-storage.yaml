@@ -22,3 +22,7 @@ alertmanager:
 grafana:
   persistence:
     storageClassName: longhorn
+    # resources/longhorn-recurring-backup.yaml の対象にする
+    extraPvcLabels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/daily-backup: enabled
