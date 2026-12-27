@@ -10,8 +10,9 @@ spec:
     - name: postgres-backups
       rules:
         - alert: PostgresBackupStale
+          # Pod を作り直すと、この値は次に更新されるまで 0 になる。直近 2 日の最大値で見て誤報を防ぐ。
           expr: |
-            time() - max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="scoreserver"}) > 93600
+            time() - max(max_over_time(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="scoreserver"}[2d])) > 93600
           for: 15m
           labels:
             severity: critical
